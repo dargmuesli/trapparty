@@ -1,3 +1,9 @@
+## [7.1.5](https://github.com/dargmuesli/trapparty/compare/7.1.4...7.1.5) (2026-11-30)
+
+### Bug Fixes
+
+* **deps:** update nuxt-vio to 23.1.11 ([#535](https://github.com/dargmuesli/trapparty/issues/535)) ([78cacce](https://github.com/dargmuesli/trapparty/commit/78caccef1d06e4520f431819dc63e85cf65619c4))
+
 ## [7.1.4](https://github.com/dargmuesli/trapparty/compare/7.1.3...7.1.4) (2026-11-30)
 
 ### Bug Fixes
