@@ -1,3 +1,9 @@
+## [7.1.6](https://github.com/dargmuesli/trapparty/compare/7.1.5...7.1.6) (2026-12-07)
+
+### Bug Fixes
+
+* **deps:** update playwright monorepo to v1.65.2 ([4c21609](https://github.com/dargmuesli/trapparty/commit/4c216095ab8ef061f26ae3bf19422e56d207f95b))
+
 ## [7.1.5](https://github.com/dargmuesli/trapparty/compare/7.1.4...7.1.5) (2026-11-30)
 
 ### Bug Fixes
