@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # the image whose skew protection storage seeds this build
-ARG SKEW_PROTECTION_SOURCE_IMAGE=ghcr.io/dargmuesli/trapparty:latest@sha256:e15500a71ae32a72f66027cfd4cf2909d2409ba6483ad000fc73a04ba73b8785
+ARG SKEW_PROTECTION_SOURCE_IMAGE=ghcr.io/dargmuesli/trapparty:latest@sha256:44a22cde3c77323cd0aeada8ea98cd6896455d94fea8476e2bdb565792511e11
 
 FROM ${SKEW_PROTECTION_SOURCE_IMAGE} AS skew-protection-source
 
 #############
 # Create base image.
 
-FROM node:26.13.1-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS base-image
+FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base-image
 
 # The `CI` environment variable must be set for pnpm to run in headless mode
 ENV CI=true
