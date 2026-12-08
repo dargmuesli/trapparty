@@ -1,3 +1,9 @@
+## [7.1.8](https://github.com/dargmuesli/trapparty/compare/7.1.7...7.1.8) (2026-12-08)
+
+### Bug Fixes
+
+* **docker:** drop the package managers from the production image ([#541](https://github.com/dargmuesli/trapparty/issues/541)) ([45143ab](https://github.com/dargmuesli/trapparty/commit/45143ab3444f14c77fdb9ac6b26baef714dd5078))
+
 ## [7.1.7](https://github.com/dargmuesli/trapparty/compare/7.1.6...7.1.7) (2026-12-08)
 
 ### Bug Fixes
