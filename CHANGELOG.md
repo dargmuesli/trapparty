@@ -1,3 +1,9 @@
+## [7.2.0](https://github.com/dargmuesli/trapparty/compare/7.1.8...7.2.0) (2026-12-13)
+
+### Features
+
+* **deps:** upgrade vio to v24 ([#542](https://github.com/dargmuesli/trapparty/issues/542)) ([6268424](https://github.com/dargmuesli/trapparty/commit/6268424402f2d08318d8c78952f6c647b9f91af6))
+
 ## [7.1.8](https://github.com/dargmuesli/trapparty/compare/7.1.7...7.1.8) (2026-12-08)
 
 ### Bug Fixes
