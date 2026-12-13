@@ -1,5 +1,6 @@
 import { getRootHost } from '@dargmuesli/nuxt-vio/shared/utils/networking'
 import { defu } from 'defu'
+import { useRuntimeConfig } from 'nuxt/server'
 
 export const GET_CSP = ({ siteUrl }: { siteUrl: URL }) => {
   const domainTldPort = IS_IN_FRONTEND_DEVELOPMENT

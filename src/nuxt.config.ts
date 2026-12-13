@@ -1,11 +1,11 @@
-import { JWT_NAME } from '@dargmuesli/nuxt-vio/shared/utils/constants'
-import { VIO_NUXT_BASE_CONFIG } from '@dargmuesli/nuxt-vio/node/static'
+import { JWT_NAME } from '@dargmuesli/nuxt-vio/shared/utils/constants.ts'
+import { VIO_NUXT_BASE_CONFIG } from '@dargmuesli/nuxt-vio/node/static/index.ts'
 import { defu } from 'defu'
 import IconsResolver from 'unplugin-icons/resolver'
 import Icons from 'unplugin-icons/vite'
 import Components from 'unplugin-vue-components/vite'
 
-import { SITE_NAME, PRODUCTION_HOST } from './shared/utils/constants'
+import { SITE_NAME, PRODUCTION_HOST } from './shared/utils/constants.ts'
 
 export default defineNuxtConfig(
   defu(
@@ -32,7 +32,7 @@ export default defineNuxtConfig(
         optimizeDeps: {
           include: [
             '@dargmuesli/nuxt-vio/app/stores/auth',
-            '@dargmuesli/nuxt-vio/shared/utils/constants',
+            '@dargmuesli/nuxt-vio/shared/utils/constants.ts',
             '@urql/core',
             '@urql/devtools',
             '@urql/exchange-graphcache',
