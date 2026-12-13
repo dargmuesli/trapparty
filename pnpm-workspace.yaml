@@ -10,10 +10,13 @@ allowBuilds:
   vue-demi: false
 minimumReleaseAgeExclude:
   - '@dargmuesli/nuxt-vio-testing@23.1.11'
-  - '@dargmuesli/nuxt-vio@23.1.11'
+  - '@dargmuesli/nuxt-vio@24.0.0-beta.3'
   - nuxt-schema-org@7.0.1
   - '@graphql-codegen/typescript-urql-graphcache@5.0.0'
   - '@graphql-codegen/urql-introspection@5.0.0'
 packages:
   - src
   - tests
+patchedDependencies:
+  # the shared imports declarations miss `shared/utils/` under Nitro v3 # TODO: remove once Nuxt reads them from the server build (https://github.com/nuxt/nuxt/pull/37470)
+  nuxt@4.7.1: patches/nuxt@4.7.1.patch
