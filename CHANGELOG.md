@@ -1,3 +1,9 @@
+## [7.2.2](https://github.com/dargmuesli/trapparty/compare/7.2.1...7.2.2) (2026-12-14)
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([37cd6a1](https://github.com/dargmuesli/trapparty/commit/37cd6a10d4be40dca5c948eb15e3cc7b2a11e096))
+
 ## [7.2.1](https://github.com/dargmuesli/trapparty/compare/7.2.0...7.2.1) (2026-12-13)
 
 ### Bug Fixes
