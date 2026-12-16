@@ -152,7 +152,7 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 WORKDIR /srv/app/
 
-# renovate: datasource=deb distro=ubuntu depName=mkcert suite=noble
+# renovate: datasource=deb distro=ubuntu depName=mkcert suite=resolute
 ENV MKCERT_VERSION="1.4.4-1ubuntu2"
 RUN npm i -g pnpm \
   && apt-get update && apt-get install --no-install-recommends -y mkcert="${MKCERT_VERSION}" \
