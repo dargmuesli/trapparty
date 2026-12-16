@@ -57,13 +57,10 @@
                 </template>
               </VioButtonColored>
               <VioButtonColored
-                v-if="
-                  participationDataPlayer?.teamByTeamId?.eventByEventId
-                    ?.discordInviteCode
-                "
+                v-if="discordInviteCode"
                 :aria-label="t('discordJoin')"
                 class="ml-4"
-                :to="`https://discord.gg/${participationDataPlayer.teamByTeamId.eventByEventId.discordInviteCode}`"
+                :to="`https://discord.gg/${discordInviteCode}`"
               >
                 {{ t('discordJoin') }}
                 <template #prefix>
@@ -250,6 +247,7 @@ import { useEventByNameQuery } from '~~/gql/documents/queries/event/eventByName'
 import { usePlayerByInvitationCodeFnQuery } from '~~/gql/documents/queries/player/playerByInvitationCodeFn'
 
 definePageMeta({
+  robots: false,
   middleware: [
     (_to, _from) => {
       const localePath = useLocalePath()
@@ -293,6 +291,9 @@ const participationDataPlayer = computed(
   () =>
     playerByInvitationCodeFnQuery.data.value?.playerByInvitationCodeFn
       ?.nodes[0],
+)
+const discordInviteCode = computed(
+  () => playerByInvitationCodeFnQuery.data.value?.eventDiscordInviteCode,
 )
 const participationDataWatcher = computed(
   () => eventByNameQuery.data.value?.eventByName,
