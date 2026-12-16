@@ -6,7 +6,6 @@ export const GameRandomFactsRoundItem = graphql(`
     id: rowId
     answerCorrect
     gameId
-    questionerName
   }
 `)
 

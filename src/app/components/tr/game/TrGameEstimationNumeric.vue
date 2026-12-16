@@ -48,7 +48,7 @@ import { useVuelidate } from '@vuelidate/core'
 import { required } from '@vuelidate/validators'
 import { consola } from 'consola'
 
-import { useCreateGameEstimationNumericVoteMutation } from '~~/gql/documents/mutations/game/createGameEstimationNumericVote'
+import { useGameEstimationNumericVoteCreateMutation } from '~~/gql/documents/mutations/game/gameEstimationNumericVoteCreate'
 // import { useUpdateGameEstimationNumericRoundByIdMutation } from '~~/gql/documents/mutations/game/updateGameEstimationNumericRoundById'
 import { useAllGameEstimationNumericRoundsQuery } from '~~/gql/documents/queries/game/allGameEstimationNumericRounds'
 import { usePlayerByInvitationCodeFnQuery } from '~~/gql/documents/queries/player/playerByInvitationCodeFn'
@@ -64,8 +64,8 @@ const { gameId } = defineProps<{
 const { t } = useI18n()
 const store = useStore()
 const alertError = useAlertError()
-const createGameEstimationNumericVoteMutation =
-  useCreateGameEstimationNumericVoteMutation()
+const gameEstimationNumericVoteCreateMutation =
+  useGameEstimationNumericVoteCreateMutation()
 // const updateGameEstimationNumericRoundByIdMutation =
 //   useUpdateGameEstimationNumericRoundByIdMutation()
 
@@ -75,10 +75,7 @@ const allGameEstimationNumericRoundsQuery =
     gameId,
   })
 const playerByInvitationCodeFnQuery = await usePlayerByInvitationCodeFnQuery({
-  invitationCode:
-    store.participationData.role === 'player'
-      ? store.participationData?.invitationCode
-      : '',
+  invitationCode: store.invitationCode || '',
 })
 
 // api data
@@ -165,15 +162,17 @@ const submit = async () => {
 
   // await allGameEstimationNumericRoundsQuery.executeQuery()
 
-  if (!player.value || !round.value /* || round.value.answerCorrect !== null*/)
+  if (
+    !store.invitationCode ||
+    !player.value ||
+    !round.value /* || round.value.answerCorrect !== null*/
+  )
     return
 
-  const result = await createGameEstimationNumericVoteMutation.executeMutation({
-    gameEstimationNumericVoteInput: {
-      answer,
-      playerId: player.value.id,
-      roundId: round.value.id,
-    },
+  const result = await gameEstimationNumericVoteCreateMutation.executeMutation({
+    answer,
+    invitationCode: store.invitationCode,
+    roundId: round.value.id,
   })
 
   if (result.error) {
@@ -181,7 +180,7 @@ const submit = async () => {
     await allGameEstimationNumericRoundsQuery.executeQuery()
   }
 
-  if (!result.data?.createGameEstimationNumericVote) return
+  if (!result.data?.gameEstimationNumericVoteCreate) return
 
   // if (player.value.name !== round.value.questionerName) {
   toast.success(t('saved'))

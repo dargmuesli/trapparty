@@ -7,7 +7,6 @@ export const EventItem = graphql(`
     name
     start
     end
-    discordInviteCode
     streamUrl
     commonDonationUrl
     commonDonationIsLive

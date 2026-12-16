@@ -1,5 +1,8 @@
 <template>
-  <div v-if="api.isFetching">
+  <VioCardStateInfo v-if="!store.invitationCode">
+    {{ t('playerNone') }}
+  </VioCardStateInfo>
+  <div v-else-if="api.isFetching">
     <VioLoaderIndicatorSpinner class="h-16 w-16" />
   </div>
   <div v-else-if="game" class="flex flex-col gap-4">
@@ -24,6 +27,7 @@ import { getGameItem } from '~~/gql/documents/fragments/gameItem'
 // const { $urql } = useNuxtApp()
 const { t } = useI18n()
 const route = useRoute()
+const store = useStore()
 
 if (!route.params.gameId) {
   throw createError({
@@ -95,9 +99,11 @@ export default {
 de:
   game: Spiel
   gameNone: Kein Spiele vorhanden.
+  playerNone: Die Statistiken sind nur für Gäste sichtbar.
   title: Statistiken
 en:
   game: Game
   gameNone: No games available.
+  playerNone: The statistics are visible to guests only.
   title: Statistics
 </i18n>

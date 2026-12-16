@@ -57,13 +57,10 @@
                 </template>
               </VioButtonColored>
               <VioButtonColored
-                v-if="
-                  participationDataPlayer?.teamByTeamId?.eventByEventId
-                    ?.discordInviteCode
-                "
+                v-if="discordInviteCode"
                 :aria-label="t('discordJoin')"
                 class="ml-4"
-                :to="`https://discord.gg/${participationDataPlayer.teamByTeamId.eventByEventId.discordInviteCode}`"
+                :to="`https://discord.gg/${discordInviteCode}`"
               >
                 {{ t('discordJoin') }}
                 <template #prefix>
@@ -293,6 +290,9 @@ const participationDataPlayer = computed(
   () =>
     playerByInvitationCodeFnQuery.data.value?.playerByInvitationCodeFn
       ?.nodes[0],
+)
+const discordInviteCode = computed(
+  () => playerByInvitationCodeFnQuery.data.value?.eventDiscordInviteCode,
 )
 const participationDataWatcher = computed(
   () => eventByNameQuery.data.value?.eventByName,

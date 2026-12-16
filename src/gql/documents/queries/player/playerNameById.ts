@@ -11,7 +11,7 @@ export const usePlayerNameByIdQuery = (
   })
 
 export const playerNameByIdQuery = graphql(`
-  query playerNameById($id: Int!) {
-    playerNameById(id: $id)
+  query playerNameById($invitationCode: UUID!, $id: Int!) {
+    playerNameById(invitationCode: $invitationCode, id: $id)
   }
 `)

@@ -26,35 +26,36 @@
 </template>
 
 <script setup lang="ts">
-import { useAllGameEstimationNumericLeaderboardViewsQuery } from '~~/gql/documents/queries/game/allGameEstimationNumericLeaderboardViews'
+import { useGameEstimationNumericLeaderboardQuery } from '~~/gql/documents/queries/game/gameEstimationNumericLeaderboard'
 
 const { gameId } = defineProps<{
   gameId: number
 }>()
 
 const { t } = useI18n()
+const store = useStore()
 
 // queries
-const allGameEstimationNumericLeaderboardViewsQuery =
-  await useAllGameEstimationNumericLeaderboardViewsQuery({
+const gameEstimationNumericLeaderboardQuery =
+  await useGameEstimationNumericLeaderboardQuery({
     gameId,
+    invitationCode: store.invitationCode || '',
   })
 
 // api data
 const api = computed(() =>
   reactive({
     data: {
-      ...allGameEstimationNumericLeaderboardViewsQuery.data.value,
+      ...gameEstimationNumericLeaderboardQuery.data.value,
     },
-    ...getApiMeta([allGameEstimationNumericLeaderboardViewsQuery]),
+    ...getApiMeta([gameEstimationNumericLeaderboardQuery]),
   }),
 )
-const allGameEstimationNumericLeaderboardViewsResult = computed(
+const leaderboard = computed(
   () =>
-    allGameEstimationNumericLeaderboardViewsQuery.data.value
-      ?.allGameEstimationNumericLeaderboardViews?.nodes,
+    gameEstimationNumericLeaderboardQuery.data.value
+      ?.gameEstimationNumericLeaderboard?.nodes,
 )
-const leaderboard = allGameEstimationNumericLeaderboardViewsResult
 </script>
 
 <i18n lang="yaml">

@@ -12,6 +12,7 @@ export const usePlayerByInvitationCodeFnQuery = (
 
 export const playerByInvitationCodeFnQuery = graphql(`
   query playerByInvitationCodeFn($invitationCode: UUID!) {
+    eventDiscordInviteCode(invitationCode: $invitationCode)
     playerByInvitationCodeFn(invitationCode: $invitationCode) {
       nodes {
         id: rowId
@@ -31,7 +32,6 @@ export const playerByInvitationCodeFnQuery = graphql(`
             name
             start
             end
-            discordInviteCode
             streamUrl
             commonDonationUrl
           }

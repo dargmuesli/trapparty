@@ -5,20 +5,13 @@
 </template>
 
 <script setup lang="ts">
-import { consola } from 'consola'
+import { useGameRandomFactsRoundCreateMutation } from '~~/gql/documents/mutations/game/gameRandomFactsRoundCreate'
 
-import { useCreateGameRandomFactsRoundMutation } from '~~/gql/documents/mutations/game/createGameRandomFactsRound'
-import { playerByInvitationCodeFnQuery } from '~~/gql/documents/queries/player/playerByInvitationCodeFn'
-
-const { $urql } = useNuxtApp()
 const { t } = useI18n()
 const route = useRoute()
 const alertError = useAlertError()
-const createGameRandomFactsRoundMutation =
-  useCreateGameRandomFactsRoundMutation()
-
-// api data
-const api = getApiDataDefault()
+const gameRandomFactsRoundCreateMutation =
+  useGameRandomFactsRoundCreateMutation()
 
 // data
 const isNfcWritableErrorMessage = ref<string>()
@@ -43,23 +36,6 @@ const checkNfcErrors = async () => {
     }
   }
 }
-const getPlayerByInvitationCode = async (invitationCode: string) => {
-  const result = await $urql.value
-    .query(playerByInvitationCodeFnQuery, {
-      invitationCode,
-    })
-    .toPromise()
-
-  if (result.error) {
-    api.value.errors.push(result.error)
-    consola.error(result.error)
-  }
-
-  if (!result)
-    return Promise.reject(Error('No result for player by invitation code!'))
-
-  return result.data?.playerByInvitationCodeFn?.nodes[0]
-}
 const gameRandomFactsRoundCreate = async ({
   gameId,
   invitationCode,
@@ -67,15 +43,9 @@ const gameRandomFactsRoundCreate = async ({
   gameId: number
   invitationCode: string
 }) => {
-  const player = await getPlayerByInvitationCode(invitationCode)
-
-  if (!player) return
-
-  const result = await createGameRandomFactsRoundMutation.executeMutation({
-    gameRandomFactsRoundInput: {
-      gameId,
-      questionerName: player.name,
-    },
+  const result = await gameRandomFactsRoundCreateMutation.executeMutation({
+    gameId,
+    invitationCode,
   })
 
   if (result.error)

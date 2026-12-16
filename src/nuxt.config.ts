@@ -21,6 +21,13 @@ export default defineNuxtConfig(
           },
         },
       },
+      routeRules: {
+        // pages and endpoints that serve guest data stay out of search indexes and the sitemap
+        '/admin/**': { robots: false },
+        '/api/**': { robots: false },
+        '/event/:year/dashboard': { robots: false },
+        '/game/**': { robots: false },
+      },
       runtimeConfig: {
         trapparty: {
           admin: {

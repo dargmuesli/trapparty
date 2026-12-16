@@ -1,28 +1,21 @@
-import { useStorage } from 'nitro/storage'
+import { randomUUID } from 'node:crypto'
+
+import { createError, defineEventHandler, readBody } from 'nuxt/server'
+
 import {
-  createError,
-  defineEventHandler,
-  readBody,
-  useRuntimeConfig,
-} from 'nuxt/server'
-
-export interface GameConfig {
-  startAt: string // ISO timestamp
-  endAt: string // ISO timestamp
-  players: string[] // UUIDs of currently participating players
-  targetMatches: number // target number of matches by end
-}
-
-export interface MatchTry {
-  a: string // player UUID
-  b: string // other player UUID
-  ts: number // timestamp (ms since epoch)
-  value: number // awarded match value for this try (>= 0)
-}
+  assertAdminToken,
+  getMatchConfig,
+  getMatchStats,
+  getMatchTries,
+  isUuid,
+  setMatchConfig,
+  setMatchTries,
+  sumMatches,
+} from '../../utils/match'
+import type { GameConfig } from '../../utils/match'
 
 type AdminUpdateBody = {
   token?: string
-  playerId?: string
   startAt?: string
   endAt?: string
   players?: string[]
@@ -30,40 +23,8 @@ type AdminUpdateBody = {
 }
 
 type PlayerTryBody = {
-  playerId?: string
-  otherPlayerId?: string
-}
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-
-async function getConfig() {
-  const storage = useStorage('fs')
-  const cfg = (await storage.getItem<GameConfig>('game:match:config')) || null
-  return cfg
-}
-
-async function setConfig(cfg: GameConfig) {
-  const storage = useStorage('fs')
-  await storage.setItem('game:match:config', cfg)
-}
-
-async function getTries() {
-  const storage = useStorage('fs')
-  const tries = (await storage.getItem<MatchTry[]>('game:match:tries')) || []
-  return tries
-}
-
-async function addTry(entry: MatchTry) {
-  const storage = useStorage('fs')
-  const tries = (await storage.getItem<MatchTry[]>('game:match:tries')) || []
-  tries.push(entry)
-  await storage.setItem('game:match:tries', tries)
-  return tries
-}
-
-function isUuid(id: unknown): id is string {
-  return typeof id === 'string' && UUID_REGEX.test(id)
+  invitationCode?: string
+  tag?: string
 }
 
 function parseIso(ts?: string) {
@@ -72,33 +33,15 @@ function parseIso(ts?: string) {
   return Number.isFinite(t) ? t : NaN
 }
 
-function sumMatches(tries: MatchTry[]) {
-  return tries.reduce(
-    (acc, t) => acc + (typeof t.value === 'number' ? t.value : 0),
-    0,
-  )
-}
-
 export default defineEventHandler(async (event) => {
-  const runtimeConfig = useRuntimeConfig()
   const body = (await readBody(event)) as AdminUpdateBody & PlayerTryBody
 
-  // Admin update flow when authorized via token
-  const adminToken = runtimeConfig?.trapparty?.admin?.token as
-    string | undefined
-  const hasToken = typeof body.token === 'string'
-
-  if (hasToken) {
-    const provided = hasToken ? body.token : body.playerId
-    if (!adminToken || provided !== adminToken) {
-      throw createError({
-        status: 401,
-        statusText: 'Unauthorized: invalid admin credentials',
-      })
-    }
+  // Admin flow: reads and updates the configuration, which holds every participant's invitation code
+  if (body.token !== undefined) {
+    assertAdminToken(body.token)
 
     const existing =
-      (await getConfig()) ||
+      (await getMatchConfig()) ||
       ({
         startAt: new Date().toISOString(),
         endAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
@@ -152,13 +95,7 @@ export default defineEventHandler(async (event) => {
           statusText: 'players must be UUIDs',
         })
       }
-      // De-duplicate while preserving order
-      const seen = new Set<string>()
-      next.players = uuids.filter((p) => {
-        if (seen.has(p)) return false
-        seen.add(p)
-        return true
-      })
+      next.players = [...new Set(uuids)]
     }
 
     if (typeof body.targetMatches === 'number') {
@@ -171,21 +108,28 @@ export default defineEventHandler(async (event) => {
       next.targetMatches = Math.floor(body.targetMatches)
     }
 
-    await setConfig(next)
-    const tries = await getTries()
+    // Keep the tag of every remaining player, so written wristbands stay valid
+    const tagByInvitationCode = new Map(
+      Object.entries(next.tags || {}).map(([tag, code]) => [code, tag]),
+    )
+    next.tags = Object.fromEntries(
+      next.players.map((code) => [
+        tagByInvitationCode.get(code) || randomUUID(),
+        code,
+      ]),
+    )
+
+    await setMatchConfig(next)
 
     return {
       ok: true,
       config: next,
-      stats: {
-        triedCount: tries.length,
-        matchesSoFar: sumMatches(tries),
-      },
+      stats: getMatchStats(next, await getMatchTries()),
     }
   }
 
   // Player try flow
-  const cfg = await getConfig()
+  const cfg = await getMatchConfig()
   if (!cfg) {
     throw createError({ status: 404, statusText: 'Game not configured' })
   }
@@ -215,13 +159,26 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const playerId = body.playerId
-  const otherPlayerId = body.otherPlayerId
-  if (!isUuid(playerId) || !isUuid(otherPlayerId)) {
+  const playerId = body.invitationCode
+  if (!isUuid(playerId) || !isUuid(body.tag)) {
     throw createError({
       status: 400,
-      statusText: 'playerId and otherPlayerId must be UUIDs',
+      statusText: 'invitationCode and tag must be UUIDs',
     })
+  }
+
+  const otherPlayerId = cfg.tags?.[body.tag]
+  const playerSet = new Set(cfg.players)
+  if (
+    !otherPlayerId ||
+    !playerSet.has(playerId) ||
+    !playerSet.has(otherPlayerId)
+  ) {
+    return {
+      match: 0,
+      error: 'not_participating',
+      message: 'One or both players are not currently participating.',
+    }
   }
   if (playerId === otherPlayerId) {
     return {
@@ -231,17 +188,8 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const playerSet = new Set(cfg.players)
-  if (!playerSet.has(playerId) || !playerSet.has(otherPlayerId)) {
-    return {
-      match: 0,
-      error: 'not_participating',
-      message: 'One or both players are not currently participating.',
-    }
-  }
-
   // Load tries and compute extrapolated per-try match value
-  const triesBefore = await getTries()
+  const triesBefore = await getMatchTries()
   const alreadyTried = triesBefore.some(
     (t) =>
       (t.a === playerId && t.b === otherPlayerId) ||
@@ -305,19 +253,17 @@ export default defineEventHandler(async (event) => {
   }
 
   // Record the try with computed value
-  const updatedTries = await addTry({
-    a: playerId,
-    b: otherPlayerId,
-    ts: nowMs,
-    value,
-  })
-  const updatedMatches = sumMatches(updatedTries)
+  const updatedTries = [
+    ...triesBefore,
+    { a: playerId, b: otherPlayerId, ts: nowMs, value },
+  ]
+  await setMatchTries(updatedTries)
 
   return {
     match: value,
     stats: {
       triedCount: updatedTries.length,
-      matchesSoFar: updatedMatches,
+      matchesSoFar: sumMatches(updatedTries),
       targetMatches: cfg.targetMatches,
       remainingMs,
       expectedRemainingTries: remainingTries,

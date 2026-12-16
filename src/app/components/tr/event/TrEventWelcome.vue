@@ -34,7 +34,7 @@
             -->
             <VioFormInput
               id-label="input-participation-code-trapparty"
-              :is-disabled="!!route.query.ic"
+              :is-disabled="isCodeFromLink"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               :title="t('invitationCode')"
               type="text"
@@ -42,18 +42,11 @@
               @input="form.invitationCode = $event"
             >
               <template #stateInfo>
-                <div v-if="route.query.ic">
+                <div v-if="isCodeFromLink">
                   {{ t('invitationCodeAutomatic') }}
-                  <VioLink
-                    :aria-label="t('invitationCodeManual')"
-                    :to="
-                      localePath({
-                        query: undefined,
-                      })
-                    "
-                  >
+                  <button class="underline" type="button" @click="codeManual">
                     {{ t('invitationCodeManual') }}
-                  </VioLink>
+                  </button>
                 </div>
               </template>
               <template #stateError>
@@ -120,7 +113,7 @@ const { eventName } = defineProps<{
 const route = useRoute()
 const { t } = useI18n()
 const store = useStore()
-const localePath = useLocalePath()
+const router = useRouter()
 
 // queries
 const eventByNameQuery = await useEventByNameQuery({
@@ -149,11 +142,16 @@ const form = reactive({
   ),
 })
 const isFormSent = ref(false)
+const isCodeFromLink = ref(!!form.invitationCode)
 const formAnonymous = reactive({})
 const isFormAnonymousSent = ref(false)
 const title = t('title')
 
 // methods
+const codeManual = () => {
+  form.invitationCode = undefined
+  isCodeFromLink.value = false
+}
 const anonymous = async () => {
   store.participationDataSet({ role: 'watcher' })
   await navigateTo({
@@ -192,10 +190,13 @@ const v$ = useVuelidate(rules, form)
 const v$Anonymous = useVuelidate(rulesAnonymous, formAnonymous)
 
 // lifecycle
-onMounted(() => {
-  if (route.query.ic !== undefined) {
-    v$.value.invitationCode.$touch()
-  }
+onMounted(async () => {
+  if (route.query.ic === undefined) return
+
+  v$.value.invitationCode.$touch()
+
+  // The invitation code signs its guest in, so it leaves the address bar and history right away.
+  await router.replace({ query: {} })
 })
 watch(eventByNameQuery.error, (currentValue, _oldValue) => {
   if (currentValue) consola.error(currentValue)
