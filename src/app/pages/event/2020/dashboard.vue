@@ -247,6 +247,7 @@ import { useEventByNameQuery } from '~~/gql/documents/queries/event/eventByName'
 import { usePlayerByInvitationCodeFnQuery } from '~~/gql/documents/queries/player/playerByInvitationCodeFn'
 
 definePageMeta({
+  robots: false,
   middleware: [
     (_to, _from) => {
       const localePath = useLocalePath()

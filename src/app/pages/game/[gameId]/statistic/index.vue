@@ -25,6 +25,9 @@ import { getGameItem } from '~~/gql/documents/fragments/gameItem'
 // import { allGamesQuery } from '~~/gql/documents/queries/game/allGames'
 
 // const { $urql } = useNuxtApp()
+
+definePageMeta({ robots: false })
+
 const { t } = useI18n()
 const route = useRoute()
 const store = useStore()

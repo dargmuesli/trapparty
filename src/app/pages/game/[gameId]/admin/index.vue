@@ -7,6 +7,8 @@
 <script setup lang="ts">
 import { useGameRandomFactsRoundCreateMutation } from '~~/gql/documents/mutations/game/gameRandomFactsRoundCreate'
 
+definePageMeta({ robots: false })
+
 const { t } = useI18n()
 const route = useRoute()
 const alertError = useAlertError()

@@ -225,6 +225,8 @@
 </template>
 
 <script setup lang="ts">
+definePageMeta({ robots: false })
+
 const { t } = useI18n()
 const localePath = useLocalePath()
 
