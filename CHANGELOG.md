@@ -1,3 +1,13 @@
+## [8.0.0-beta.1](https://github.com/dargmuesli/trapparty/compare/7.2.3-beta.1...8.0.0-beta.1) (2026-12-16)
+
+### ⚠ BREAKING CHANGES
+
+* **privacy:** keep guest data from the public (#546)
+
+### Bug Fixes
+
+* **privacy:** keep guest data from the public ([#546](https://github.com/dargmuesli/trapparty/issues/546)) ([0514194](https://github.com/dargmuesli/trapparty/commit/05141943eda7eebead5489a4f96912a4ef6bb330))
+
 ## [7.2.3-beta.1](https://github.com/dargmuesli/trapparty/compare/7.2.2...7.2.3-beta.1) (2026-12-16)
 
 ### Bug Fixes
