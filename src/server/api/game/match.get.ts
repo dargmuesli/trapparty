@@ -1,4 +1,4 @@
-import { useStorage } from 'nitropack/runtime'
+import { useStorage } from 'nitro/storage'
 import { createError, defineEventHandler } from 'nuxt/server'
 
 export interface GameConfig {

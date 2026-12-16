@@ -1,11 +1,16 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>dargmuesli/renovate-config#1.6.3"],
+  "extends": ["github>dargmuesli/renovate-config#1.7.0"],
   "packageRules": [
     {
       "allowedVersions": "<=3.3.11",
       "description": "https://github.com/vuejs/language-tools/issues/6240",
       "matchPackageNames": ["vue-tsc"]
+    },
+    {
+      "description": "The skew protection stage seeds from the latest released image, which a pinned digest would freeze until the cleanup deletes it",
+      "matchPackageNames": ["ghcr.io/dargmuesli/trapparty"],
+      "pinDigests": false
     }
   ]
 }

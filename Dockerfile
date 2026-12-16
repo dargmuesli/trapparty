@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # the image whose skew protection storage seeds this build
-ARG SKEW_PROTECTION_SOURCE_IMAGE=ghcr.io/dargmuesli/trapparty:latest@sha256:44a22cde3c77323cd0aeada8ea98cd6896455d94fea8476e2bdb565792511e11
+ARG SKEW_PROTECTION_SOURCE_IMAGE=ghcr.io/dargmuesli/trapparty:latest
 
 FROM ${SKEW_PROTECTION_SOURCE_IMAGE} AS skew-protection-source
 
 #############
 # Create base image.
 
-FROM node:26.14.0-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS base-image
+FROM node:26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base-image
 
 # The `CI` environment variable must be set for pnpm to run in headless mode
 ENV CI=true
@@ -34,9 +34,17 @@ ENV CI=false
 # Update and install dependencies.
 # - `libdbd-pg-perl postgresql-client sqitch` is required by the entrypoint
 # - `mkcert` is required by the development server's certificates
+# renovate: datasource=deb distro=debian depName=libdbd-pg-perl suite=trixie
+ENV LIBDBD_PG_PERL_VERSION="3.18.0-1+b3"
+# renovate: datasource=deb distro=debian depName=mkcert suite=trixie
+ENV MKCERT_VERSION="1.4.4-1+b18"
+# renovate: datasource=deb distro=debian depName=postgresql-client suite=trixie
+ENV POSTGRESQL_CLIENT_VERSION="17+278+deb13u1"
+# renovate: datasource=deb distro=debian depName=sqitch suite=trixie
+ENV SQITCH_VERSION="1.5.2-1"
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
-        libdbd-pg-perl mkcert postgresql-client sqitch \
+        libdbd-pg-perl="${LIBDBD_PG_PERL_VERSION}" mkcert="${MKCERT_VERSION}" postgresql-client="${POSTGRESQL_CLIENT_VERSION}" sqitch="${SQITCH_VERSION}" \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir \
@@ -50,6 +58,7 @@ VOLUME /srv/.pnpm-store
 VOLUME /srv/app
 VOLUME /srv/app/node_modules
 
+# hadolint ignore=DL3066
 USER node
 
 ENTRYPOINT ["/srv/app/docker-entrypoint.sh"]
@@ -66,7 +75,7 @@ EXPOSE 3000
 FROM base-image AS prepare
 
 COPY ./pnpm-lock.yaml ./package.json ./pnpm-workspace.yaml ./
-# COPY ./patches ./patches
+COPY ./patches ./patches
 
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
     pnpm fetch
@@ -135,7 +144,7 @@ RUN pnpm -r run lint
 ########################
 # Nuxt: test (e2e, base-image)
 
-FROM mcr.microsoft.com/playwright:v1.65.2 AS test-e2e-base-image
+FROM mcr.microsoft.com/playwright:v1.66.0 AS test-e2e-base-image
 
 # The `CI` environment variable must be set for pnpm to run in headless mode
 ENV CI=true
@@ -143,8 +152,11 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 WORKDIR /srv/app/
 
+# renovate: datasource=deb distro=ubuntu depName=mkcert suite=noble
+ENV MKCERT_VERSION="1.4.4-1ubuntu3.2"
 RUN npm i -g pnpm \
-  && apt update && apt install mkcert
+  && apt-get update && apt-get install --no-install-recommends -y mkcert="${MKCERT_VERSION}" \
+  && rm -rf /var/lib/apt/lists/*
 
 
 ########################
@@ -262,10 +274,18 @@ ENV NODE_ENV=production
 # Update and install dependencies.
 # - `libdbd-pg-perl postgresql-client sqitch` is required by the entrypoint
 # - `wget` is required by the healthcheck
+# renovate: datasource=deb distro=debian depName=libdbd-pg-perl suite=trixie
+ENV LIBDBD_PG_PERL_VERSION="3.18.0-1+b3"
+# renovate: datasource=deb distro=debian depName=postgresql-client suite=trixie
+ENV POSTGRESQL_CLIENT_VERSION="17+278+deb13u1"
+# renovate: datasource=deb distro=debian depName=sqitch suite=trixie
+ENV SQITCH_VERSION="1.5.2-1"
+# renovate: datasource=deb distro=debian depName=wget suite=trixie
+ENV WGET_VERSION="1.25.0-2"
 RUN apt-get update \
     && apt-get install --no-install-recommends -y \
-        libdbd-pg-perl postgresql-client sqitch \
-        wget \
+        libdbd-pg-perl="${LIBDBD_PG_PERL_VERSION}" postgresql-client="${POSTGRESQL_CLIENT_VERSION}" sqitch="${SQITCH_VERSION}" \
+        wget="${WGET_VERSION}" \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -275,6 +295,7 @@ RUN npm rm -g pnpm \
 
 COPY ./sqitch/ ./sqitch/
 
+# hadolint ignore=DL3066
 USER node
 
 # The server ran from `src` through `pnpm --dir src` before, so it keeps that working directory.
@@ -282,7 +303,7 @@ WORKDIR /srv/app/src
 
 ENTRYPOINT ["/srv/app/docker-entrypoint.sh"]
 CMD ["node", "node/server/node.mjs"]
-HEALTHCHECK --interval=10s CMD wget -O /dev/null http://localhost:3000/api/healthcheck || exit 1
+HEALTHCHECK --interval=10s CMD ["wget", "-O", "/dev/null", "http://localhost:3000/api/healthcheck"]
 EXPOSE 3000
 LABEL org.opencontainers.image.source="https://github.com/dargmuesli/trapparty"
 LABEL org.opencontainers.image.description="TrapParty's website."

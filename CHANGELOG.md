@@ -1,3 +1,22 @@
+## [7.2.2](https://github.com/dargmuesli/trapparty/compare/7.2.1...7.2.2) (2026-12-14)
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies ([37cd6a1](https://github.com/dargmuesli/trapparty/commit/37cd6a10d4be40dca5c948eb15e3cc7b2a11e096))
+
+## [7.2.1](https://github.com/dargmuesli/trapparty/compare/7.2.0...7.2.1) (2026-12-13)
+
+### Bug Fixes
+
+* **deps:** patch nuxt-security's prerender plugin order ([#543](https://github.com/dargmuesli/trapparty/issues/543)) ([5100187](https://github.com/dargmuesli/trapparty/commit/51001875fd85c67c5a3187dc82691621b077ba43))
+* **docker:** seed skew protection from the latest image ([#544](https://github.com/dargmuesli/trapparty/issues/544)) ([4957759](https://github.com/dargmuesli/trapparty/commit/49577598cc499fd2be9efe88a53eae7dd87a392a))
+
+## [7.2.0](https://github.com/dargmuesli/trapparty/compare/7.1.8...7.2.0) (2026-12-13)
+
+### Features
+
+* **deps:** upgrade vio to v24 ([#542](https://github.com/dargmuesli/trapparty/issues/542)) ([6268424](https://github.com/dargmuesli/trapparty/commit/6268424402f2d08318d8c78952f6c647b9f91af6))
+
 ## [7.1.8](https://github.com/dargmuesli/trapparty/compare/7.1.7...7.1.8) (2026-12-08)
 
 ### Bug Fixes
