@@ -1,44 +1,19 @@
-import { useStorage } from 'nitro/storage'
+import { createError, defineEventHandler, readBody } from 'nuxt/server'
+
 import {
-  createError,
-  defineEventHandler,
-  readBody,
-  useRuntimeConfig,
-} from 'nuxt/server'
-
-export interface GameConfig {
-  startAt: string
-  endAt: string
-  players: string[]
-  targetMatches: number
-}
-
-export interface MatchTry {
-  a: string
-  b: string
-  ts: number
-  value: number
-}
+  assertAdminToken,
+  getMatchConfig,
+  getMatchTries,
+} from '../../../utils/match'
 
 type ExportFilterType = 'all' | 'success' | 'failed'
 
 export default defineEventHandler(async (event) => {
-  const runtimeConfig = useRuntimeConfig()
   const body = (await readBody(event)) as Record<string, unknown>
 
-  const token = body.token as string | undefined
-  const playerId = body.playerId as string | undefined
   const filterType = (body.filterType as ExportFilterType) || 'all'
-  const adminToken =
-    (runtimeConfig?.trapparty?.admin?.token as string | undefined) || ''
 
-  const provided = token ?? playerId ?? ''
-  if (!adminToken || provided !== adminToken) {
-    throw createError({
-      status: 401,
-      statusText: 'Unauthorized: invalid admin credentials',
-    })
-  }
+  assertAdminToken(body.token)
 
   if (!['all', 'success', 'failed'].includes(filterType)) {
     throw createError({
@@ -47,10 +22,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const storage = useStorage('fs')
-  const config =
-    (await storage.getItem<GameConfig>('game:match:config')) || null
-  const tries = (await storage.getItem<MatchTry[]>('game:match:tries')) || []
+  const config = await getMatchConfig()
+  const tries = await getMatchTries()
 
   if (!config) {
     throw createError({

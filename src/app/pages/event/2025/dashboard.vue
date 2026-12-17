@@ -14,14 +14,11 @@
       </p>
     </div>
 
-    <!-- Signed in: show player ID and prompt to scan -->
+    <!-- Signed in: prompt to scan -->
     <div v-else class="mt-8 flex flex-col gap-6">
       <div class="rounded bg-green-100 p-4">
         <p class="text-sm font-semibold text-green-900">
-          {{ t('yourPlayerId') }}
-        </p>
-        <p class="mt-1 font-mono text-xs text-green-700">
-          {{ currentPlayerId }}
+          {{ t('signedIn') }}
         </p>
       </div>
 
@@ -39,7 +36,7 @@
       </div>
 
       <!-- Prompt to scan -->
-      <div v-else-if="!route.query.playerId" class="rounded bg-purple-100 p-6">
+      <div v-else-if="!loading" class="rounded bg-purple-100 p-6">
         <p class="text-lg font-semibold text-purple-900">
           {{ t('scanPrompt') }}
         </p>
@@ -57,13 +54,16 @@
 </template>
 
 <script setup lang="ts">
+definePageMeta({ robots: false })
+
 const { t } = useI18n()
 const store = useStore()
 const route = useRoute()
+const router = useRouter()
 
 const currentPlayerId = computed(() => {
   const pd = store.participationData
-  return pd && pd.role === 'player' ? pd.playerId : ''
+  return pd && pd.role === 'player' ? pd.invitationCode : ''
 })
 
 const loading = ref(false)
@@ -80,8 +80,8 @@ const matchResultClass = computed(() => {
     : 'bg-red-200 text-red-900'
 })
 
-const tryMatch = async (otherPlayerId: string) => {
-  if (!currentPlayerId.value || !otherPlayerId) return
+const tryMatch = async (tag: string) => {
+  if (!currentPlayerId.value || !tag) return
 
   loading.value = true
   matchResult.value = null
@@ -90,8 +90,8 @@ const tryMatch = async (otherPlayerId: string) => {
     const response = await $fetch('/api/game/match', {
       method: 'POST',
       body: {
-        playerId: currentPlayerId.value,
-        otherPlayerId,
+        invitationCode: currentPlayerId.value,
+        tag,
       },
     })
 
@@ -120,12 +120,14 @@ const tryMatch = async (otherPlayerId: string) => {
   }
 }
 
-onMounted(() => {
-  // Check if another player's ID is in the query params (from NFC scan)
-  const scannedPlayerId = route.query.playerId as string | undefined
-  if (scannedPlayerId && currentPlayerId.value) {
-    tryMatch(scannedPlayerId)
-  }
+onMounted(async () => {
+  // A scanned wristband opens this page with the other guest's tag id
+  const scannedTag = route.query.tag
+  if (typeof scannedTag !== 'string') return
+
+  await router.replace({ query: {} })
+
+  if (currentPlayerId.value) await tryMatch(scannedTag)
 })
 </script>
 
@@ -134,7 +136,7 @@ de:
   title: TrapParty 2025
   notSignedIn: Nicht angemeldet
   useInvitationLink: Bitte klicke auf den Link in deiner Event-Einladung, um deine Spieler-ID zu aktivieren.
-  yourPlayerId: Deine Spieler-ID
+  signedIn: Angemeldet
   scanPrompt: Scanne ein Armband!
   scanInstructions: Halte dein Smartphone an das NFC-Armband eines anderen Gastes, um ein Match zu versuchen.
   matchSuccess: Match erfolgreich!
@@ -145,7 +147,7 @@ en:
   title: TrapParty 2025
   notSignedIn: Not Signed In
   useInvitationLink: Please click the link in your event invitation to activate your player ID.
-  yourPlayerId: Your Player ID
+  signedIn: Signed In
   scanPrompt: Scan a Wristband!
   scanInstructions: Hold your smartphone to another guest's NFC wristband to try a match.
   matchSuccess: Match Successful!

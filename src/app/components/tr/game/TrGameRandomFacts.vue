@@ -9,7 +9,7 @@
           <i18n-t keypath="question">
             <template #name>
               <span class="text-text-bright">
-                {{ round.questionerName || t('nobody') }}
+                {{ questionerName || t('nobody') }}
               </span>
             </template>
             <template #randomFact>
@@ -64,12 +64,13 @@
 <script setup lang="ts">
 import { consola } from 'consola'
 
-import { useCreateGameRandomFactsVoteMutation } from '~~/gql/documents/mutations/game/createGameRandomFactsVote'
-import { useUpdateGameRandomFactsRoundByRowIdMutation } from '~~/gql/documents/mutations/game/updateGameRandomFactsRoundByRowId'
+import { useGameRandomFactsRoundAnswerMutation } from '~~/gql/documents/mutations/game/gameRandomFactsRoundAnswer'
+import { useGameRandomFactsVoteCreateMutation } from '~~/gql/documents/mutations/game/gameRandomFactsVoteCreate'
 import { useAllGameRandomFactsRoundsQuery } from '~~/gql/documents/queries/game/allGameRandomFactsRounds'
 import { usePlayerByInvitationCodeFnQuery } from '~~/gql/documents/queries/player/playerByInvitationCodeFn'
 import { getGameRandomFactsRoundItem } from '~~/gql/documents/fragments/gameRandomFactsRoundItem'
 import { getGameRandomFactsVoteItem } from '~~/gql/documents/fragments/gameRandomFactsVoteItem'
+import { gameRandomFactsRoundQuestionerNameQuery } from '~~/gql/documents/queries/game/gameRandomFactsRoundQuestionerName'
 import { gameRandomFactsVoteByPlayerIdAndRoundIdQuery } from '~~/gql/documents/queries/game/gameRandomFactsVoteByPlayerIdAndRoundId'
 
 const { gameId } = defineProps<{
@@ -80,19 +81,16 @@ const { $urql } = useNuxtApp()
 const { t } = useI18n()
 const store = useStore()
 const alertError = useAlertError()
-const createGameRandomFactsVoteMutation = useCreateGameRandomFactsVoteMutation()
-const updateGameRandomFactsRoundByRowIdMutation =
-  useUpdateGameRandomFactsRoundByRowIdMutation()
+const gameRandomFactsVoteCreateMutation = useGameRandomFactsVoteCreateMutation()
+const gameRandomFactsRoundAnswerMutation =
+  useGameRandomFactsRoundAnswerMutation()
 
 // queries
 const allGameRandomFactsRoundsQuery = await useAllGameRandomFactsRoundsQuery({
   gameId,
 })
 const playerByInvitationCodeFnQuery = await usePlayerByInvitationCodeFnQuery({
-  invitationCode:
-    store.participationData.role === 'player'
-      ? store.participationData?.invitationCode
-      : '',
+  invitationCode: store.invitationCode || '',
 })
 
 // api data
@@ -118,6 +116,7 @@ const player = computed(
 )
 
 // data
+const questionerName = ref<string | null>()
 const voteAnswer = ref<number>()
 
 // computations
@@ -145,15 +144,18 @@ const round = computed(() => {
 const choose = async (answer: number) => {
   await allGameRandomFactsRoundsQuery.executeQuery()
 
-  if (!player.value || !round.value || round.value.answerCorrect !== null)
+  if (
+    !store.invitationCode ||
+    !player.value ||
+    !round.value ||
+    round.value.answerCorrect !== null
+  )
     return
 
-  const result = await createGameRandomFactsVoteMutation.executeMutation({
-    gameRandomFactsVoteInput: {
-      answer,
-      playerId: player.value.id,
-      roundId: round.value.id,
-    },
+  const result = await gameRandomFactsVoteCreateMutation.executeMutation({
+    answer,
+    invitationCode: store.invitationCode,
+    roundId: round.value.id,
   })
 
   if (result.error)
@@ -161,19 +163,17 @@ const choose = async (answer: number) => {
 
   if (!result.data) return
 
-  if (player.value.name !== round.value.questionerName) {
+  if (player.value.name !== questionerName.value) {
     toast.success(t('saved'))
     await voteFetch()
   }
 
-  if (player.value.name === round.value.questionerName) {
-    const result =
-      await updateGameRandomFactsRoundByRowIdMutation.executeMutation({
-        gameRandomFactsRoundPatch: {
-          answerCorrect: answer,
-        },
-        rowId: round.value.id,
-      })
+  if (player.value.name === questionerName.value) {
+    const result = await gameRandomFactsRoundAnswerMutation.executeMutation({
+      answer,
+      invitationCode: store.invitationCode,
+      roundId: round.value.id,
+    })
 
     if (result.error)
       alertError({ error: result.error, messageI18n: t('errorRoundUpdate') })
@@ -210,7 +210,26 @@ const voteFetch = async () => {
   )?.answer
 }
 
+const questionerNameFetch = async () => {
+  if (!store.invitationCode || !round.value) {
+    questionerName.value = undefined
+    return
+  }
+
+  const result = await $urql.value
+    .query(gameRandomFactsRoundQuestionerNameQuery, {
+      invitationCode: store.invitationCode,
+      roundId: round.value.id,
+    })
+    .toPromise()
+
+  if (result.error) consola.error(result.error)
+
+  questionerName.value = result.data?.gameRandomFactsRoundQuestionerName
+}
+
 // lifecycle
+watch(() => round.value?.id, questionerNameFetch)
 watch(allGameRandomFactsRoundsQuery.error, (currentValue, _oldValue) => {
   if (currentValue) consola.error(currentValue)
 })
@@ -219,6 +238,7 @@ watch(playerByInvitationCodeFnQuery.error, (currentValue, _oldValue) => {
 })
 
 // initialization
+await questionerNameFetch()
 await voteFetch()
 </script>
 

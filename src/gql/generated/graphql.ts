@@ -1,4 +1,4 @@
-/* eslint-disable */
+import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core'
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] }
 /** Internal type. DO NOT USE DIRECTLY. */
@@ -7,53 +7,6 @@ export type Incremental<T> =
   | {
       [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never
     }
-import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core'
-/** An input for mutations affecting `GameEstimationNumericVote` */
-export type GameEstimationNumericVoteInput = {
-  /** The vote's answer. */
-  answer: number
-  /** The vote's internal player id */
-  playerId: number
-  /** The vote's internal round id. */
-  roundId: number
-}
-
-/** An input for mutations affecting `GameRandomFactsRound` */
-export type GameRandomFactsRoundInput = {
-  /** The round's correct answer. */
-  answerCorrect?: number | null | undefined
-  /** The round's internal game id */
-  gameId: number
-  /** The round's questioner name */
-  questionerName: string
-  /** The round's internal id. */
-  rowId?: number | null | undefined
-}
-
-/** Represents an update to a `GameRandomFactsRound`. Fields that are set will be updated. */
-export type GameRandomFactsRoundPatch = {
-  /** The round's correct answer. */
-  answerCorrect?: number | null | undefined
-  /** The round's internal game id */
-  gameId?: number | null | undefined
-  /** The round's questioner name */
-  questionerName?: string | null | undefined
-  /** The round's internal id. */
-  rowId?: number | null | undefined
-}
-
-/** An input for mutations affecting `GameRandomFactsVote` */
-export type GameRandomFactsVoteInput = {
-  /** The vote's answer. */
-  answer: number
-  /** The vote's internal player id */
-  playerId: number
-  /** The vote's internal round id. */
-  roundId: number
-  /** The vote's internal id. */
-  rowId?: number | null | undefined
-}
-
 /** Available game types: estimation_numeric, random_facts, team_score. */
 export type GameType = 'estimation_numeric' | 'random_facts' | 'team_score'
 
@@ -67,7 +20,6 @@ export type EventItemFragment = {
   name: string
   start: string
   end: string | null
-  discordInviteCode: string | null
   streamUrl: string | null
   commonDonationUrl: string | null
   commonDonationIsLive: boolean | null
@@ -103,7 +55,6 @@ export type GameItemFragment = {
 export type GameRandomFactsRoundItemFragment = {
   answerCorrect: number | null
   gameId: number
-  questionerName: string
   id: number
 } & { ' $fragmentName'?: 'GameRandomFactsRoundItemFragment' }
 
@@ -136,13 +87,15 @@ export type TeamItemFragment = {
   } | null
 } & { ' $fragmentName'?: 'TeamItemFragment' }
 
-export type CreateGameEstimationNumericVoteMutationVariables = Exact<{
-  gameEstimationNumericVoteInput: GameEstimationNumericVoteInput
+export type GameEstimationNumericVoteCreateMutationVariables = Exact<{
+  invitationCode: string
+  roundId: number
+  answer: number
 }>
 
-export type CreateGameEstimationNumericVoteMutation = {
-  createGameEstimationNumericVote: {
-    gameEstimationNumericVote: {
+export type GameEstimationNumericVoteCreateMutation = {
+  gameEstimationNumericVoteCreate: {
+    result: {
       ' $fragmentRefs'?: {
         GameEstimationNumericVoteItemFragment: GameEstimationNumericVoteItemFragment
       }
@@ -150,13 +103,15 @@ export type CreateGameEstimationNumericVoteMutation = {
   } | null
 }
 
-export type CreateGameRandomFactsRoundMutationVariables = Exact<{
-  gameRandomFactsRoundInput: GameRandomFactsRoundInput
+export type GameRandomFactsRoundAnswerMutationVariables = Exact<{
+  invitationCode: string
+  roundId: number
+  answer: number
 }>
 
-export type CreateGameRandomFactsRoundMutation = {
-  createGameRandomFactsRound: {
-    gameRandomFactsRound: {
+export type GameRandomFactsRoundAnswerMutation = {
+  gameRandomFactsRoundAnswer: {
+    result: {
       ' $fragmentRefs'?: {
         GameRandomFactsRoundItemFragment: GameRandomFactsRoundItemFragment
       }
@@ -164,30 +119,32 @@ export type CreateGameRandomFactsRoundMutation = {
   } | null
 }
 
-export type CreateGameRandomFactsVoteMutationVariables = Exact<{
-  gameRandomFactsVoteInput: GameRandomFactsVoteInput
+export type GameRandomFactsRoundCreateMutationVariables = Exact<{
+  invitationCode: string
+  gameId: number
 }>
 
-export type CreateGameRandomFactsVoteMutation = {
-  createGameRandomFactsVote: {
-    gameRandomFactsVote: {
+export type GameRandomFactsRoundCreateMutation = {
+  gameRandomFactsRoundCreate: {
+    result: {
+      ' $fragmentRefs'?: {
+        GameRandomFactsRoundItemFragment: GameRandomFactsRoundItemFragment
+      }
+    } | null
+  } | null
+}
+
+export type GameRandomFactsVoteCreateMutationVariables = Exact<{
+  invitationCode: string
+  roundId: number
+  answer: number
+}>
+
+export type GameRandomFactsVoteCreateMutation = {
+  gameRandomFactsVoteCreate: {
+    result: {
       ' $fragmentRefs'?: {
         GameRandomFactsVoteItemFragment: GameRandomFactsVoteItemFragment
-      }
-    } | null
-  } | null
-}
-
-export type UpdateGameRandomFactsRoundByRowIdMutationVariables = Exact<{
-  gameRandomFactsRoundPatch: GameRandomFactsRoundPatch
-  rowId: number
-}>
-
-export type UpdateGameRandomFactsRoundByRowIdMutation = {
-  updateGameRandomFactsRoundByRowId: {
-    gameRandomFactsRound: {
-      ' $fragmentRefs'?: {
-        GameRandomFactsRoundItemFragment: GameRandomFactsRoundItemFragment
       }
     } | null
   } | null
@@ -225,20 +182,6 @@ export type EventByNameQuery = {
         }
       } & { ' $fragmentRefs'?: { EventItemFragment: EventItemFragment } })
     | null
-}
-
-export type AllGameEstimationNumericLeaderboardViewsQueryVariables = Exact<{
-  gameId: number
-}>
-
-export type AllGameEstimationNumericLeaderboardViewsQuery = {
-  allGameEstimationNumericLeaderboardViews: {
-    nodes: Array<{
-      gameId: number | null
-      playerName: string | null
-      totalPoints: number | null
-    }>
-  } | null
 }
 
 export type AllGameEstimationNumericRoundsQueryVariables = Exact<{
@@ -304,6 +247,17 @@ export type GameByIdQuery = {
   } | null
 }
 
+export type GameEstimationNumericLeaderboardQueryVariables = Exact<{
+  invitationCode: string
+  gameId: number
+}>
+
+export type GameEstimationNumericLeaderboardQuery = {
+  gameEstimationNumericLeaderboard: {
+    nodes: Array<{ playerName: string | null; totalPoints: number | null }>
+  } | null
+}
+
 export type GameEstimationNumericVoteByPlayerIdAndRoundIdQueryVariables =
   Exact<{
     playerId: number
@@ -316,6 +270,15 @@ export type GameEstimationNumericVoteByPlayerIdAndRoundIdQuery = {
       GameEstimationNumericVoteItemFragment: GameEstimationNumericVoteItemFragment
     }
   } | null
+}
+
+export type GameRandomFactsRoundQuestionerNameQueryVariables = Exact<{
+  invitationCode: string
+  roundId: number
+}>
+
+export type GameRandomFactsRoundQuestionerNameQuery = {
+  gameRandomFactsRoundQuestionerName: string | null
 }
 
 export type GameRandomFactsVoteByPlayerIdAndRoundIdQueryVariables = Exact<{
@@ -336,6 +299,7 @@ export type PlayerByInvitationCodeFnQueryVariables = Exact<{
 }>
 
 export type PlayerByInvitationCodeFnQuery = {
+  eventDiscordInviteCode: string | null
   playerByInvitationCodeFn: {
     nodes: Array<{
       name: string
@@ -354,7 +318,6 @@ export type PlayerByInvitationCodeFnQuery = {
           name: string
           start: string
           end: string | null
-          discordInviteCode: string | null
           streamUrl: string | null
           commonDonationUrl: string | null
           id: number
@@ -365,6 +328,7 @@ export type PlayerByInvitationCodeFnQuery = {
 }
 
 export type PlayerNameByIdQueryVariables = Exact<{
+  invitationCode: string
   id: number
 }>
 
@@ -440,7 +404,6 @@ export const EventItemFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'name' } },
           { kind: 'Field', name: { kind: 'Name', value: 'start' } },
           { kind: 'Field', name: { kind: 'Name', value: 'end' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'discordInviteCode' } },
           { kind: 'Field', name: { kind: 'Name', value: 'streamUrl' } },
           { kind: 'Field', name: { kind: 'Name', value: 'commonDonationUrl' } },
           {
@@ -572,7 +535,6 @@ export const GameRandomFactsRoundItemFragmentDoc = {
           },
           { kind: 'Field', name: { kind: 'Name', value: 'answerCorrect' } },
           { kind: 'Field', name: { kind: 'Name', value: 'gameId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'questionerName' } },
         ],
       },
     },
@@ -723,26 +685,45 @@ export const TeamItemFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<TeamItemFragment, unknown>
-export const CreateGameEstimationNumericVoteDocument = {
+export const GameEstimationNumericVoteCreateDocument = {
   kind: 'Document',
   definitions: [
     {
       kind: 'OperationDefinition',
       operation: 'mutation',
-      name: { kind: 'Name', value: 'createGameEstimationNumericVote' },
+      name: { kind: 'Name', value: 'gameEstimationNumericVoteCreate' },
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
           variable: {
             kind: 'Variable',
-            name: { kind: 'Name', value: 'gameEstimationNumericVoteInput' },
+            name: { kind: 'Name', value: 'invitationCode' },
           },
           type: {
             kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'GameEstimationNumericVoteInput' },
-            },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'roundId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'answer' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Float' } },
           },
         },
       ],
@@ -751,7 +732,7 @@ export const CreateGameEstimationNumericVoteDocument = {
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'createGameEstimationNumericVote' },
+            name: { kind: 'Name', value: 'gameEstimationNumericVoteCreate' },
             arguments: [
               {
                 kind: 'Argument',
@@ -761,16 +742,26 @@ export const CreateGameEstimationNumericVoteDocument = {
                   fields: [
                     {
                       kind: 'ObjectField',
-                      name: {
-                        kind: 'Name',
-                        value: 'gameEstimationNumericVote',
-                      },
+                      name: { kind: 'Name', value: 'invitationCode' },
                       value: {
                         kind: 'Variable',
-                        name: {
-                          kind: 'Name',
-                          value: 'gameEstimationNumericVoteInput',
-                        },
+                        name: { kind: 'Name', value: 'invitationCode' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'roundId' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'roundId' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'answer' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'answer' },
                       },
                     },
                   ],
@@ -782,7 +773,7 @@ export const CreateGameEstimationNumericVoteDocument = {
               selections: [
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'gameEstimationNumericVote' },
+                  name: { kind: 'Name', value: 'result' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
@@ -825,29 +816,48 @@ export const CreateGameEstimationNumericVoteDocument = {
     },
   ],
 } as unknown as DocumentNode<
-  CreateGameEstimationNumericVoteMutation,
-  CreateGameEstimationNumericVoteMutationVariables
+  GameEstimationNumericVoteCreateMutation,
+  GameEstimationNumericVoteCreateMutationVariables
 >
-export const CreateGameRandomFactsRoundDocument = {
+export const GameRandomFactsRoundAnswerDocument = {
   kind: 'Document',
   definitions: [
     {
       kind: 'OperationDefinition',
       operation: 'mutation',
-      name: { kind: 'Name', value: 'createGameRandomFactsRound' },
+      name: { kind: 'Name', value: 'gameRandomFactsRoundAnswer' },
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
           variable: {
             kind: 'Variable',
-            name: { kind: 'Name', value: 'gameRandomFactsRoundInput' },
+            name: { kind: 'Name', value: 'invitationCode' },
           },
           type: {
             kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'GameRandomFactsRoundInput' },
-            },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'roundId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'answer' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
           },
         },
       ],
@@ -856,7 +866,7 @@ export const CreateGameRandomFactsRoundDocument = {
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'createGameRandomFactsRound' },
+            name: { kind: 'Name', value: 'gameRandomFactsRoundAnswer' },
             arguments: [
               {
                 kind: 'Argument',
@@ -866,13 +876,26 @@ export const CreateGameRandomFactsRoundDocument = {
                   fields: [
                     {
                       kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'gameRandomFactsRound' },
+                      name: { kind: 'Name', value: 'invitationCode' },
                       value: {
                         kind: 'Variable',
-                        name: {
-                          kind: 'Name',
-                          value: 'gameRandomFactsRoundInput',
-                        },
+                        name: { kind: 'Name', value: 'invitationCode' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'roundId' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'roundId' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'answer' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'answer' },
                       },
                     },
                   ],
@@ -884,7 +907,7 @@ export const CreateGameRandomFactsRoundDocument = {
               selections: [
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'gameRandomFactsRound' },
+                  name: { kind: 'Name', value: 'result' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
@@ -921,35 +944,42 @@ export const CreateGameRandomFactsRoundDocument = {
           },
           { kind: 'Field', name: { kind: 'Name', value: 'answerCorrect' } },
           { kind: 'Field', name: { kind: 'Name', value: 'gameId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'questionerName' } },
         ],
       },
     },
   ],
 } as unknown as DocumentNode<
-  CreateGameRandomFactsRoundMutation,
-  CreateGameRandomFactsRoundMutationVariables
+  GameRandomFactsRoundAnswerMutation,
+  GameRandomFactsRoundAnswerMutationVariables
 >
-export const CreateGameRandomFactsVoteDocument = {
+export const GameRandomFactsRoundCreateDocument = {
   kind: 'Document',
   definitions: [
     {
       kind: 'OperationDefinition',
       operation: 'mutation',
-      name: { kind: 'Name', value: 'createGameRandomFactsVote' },
+      name: { kind: 'Name', value: 'gameRandomFactsRoundCreate' },
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
           variable: {
             kind: 'Variable',
-            name: { kind: 'Name', value: 'gameRandomFactsVoteInput' },
+            name: { kind: 'Name', value: 'invitationCode' },
           },
           type: {
             kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'GameRandomFactsVoteInput' },
-            },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'gameId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
           },
         },
       ],
@@ -958,7 +988,7 @@ export const CreateGameRandomFactsVoteDocument = {
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'createGameRandomFactsVote' },
+            name: { kind: 'Name', value: 'gameRandomFactsRoundCreate' },
             arguments: [
               {
                 kind: 'Argument',
@@ -968,13 +998,18 @@ export const CreateGameRandomFactsVoteDocument = {
                   fields: [
                     {
                       kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'gameRandomFactsVote' },
+                      name: { kind: 'Name', value: 'invitationCode' },
                       value: {
                         kind: 'Variable',
-                        name: {
-                          kind: 'Name',
-                          value: 'gameRandomFactsVoteInput',
-                        },
+                        name: { kind: 'Name', value: 'invitationCode' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'gameId' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'gameId' },
                       },
                     },
                   ],
@@ -986,7 +1021,140 @@ export const CreateGameRandomFactsVoteDocument = {
               selections: [
                 {
                   kind: 'Field',
-                  name: { kind: 'Name', value: 'gameRandomFactsVote' },
+                  name: { kind: 'Name', value: 'result' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'FragmentSpread',
+                        name: {
+                          kind: 'Name',
+                          value: 'GameRandomFactsRoundItem',
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'GameRandomFactsRoundItem' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'GameRandomFactsRound' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'id' },
+            name: { kind: 'Name', value: 'rowId' },
+          },
+          { kind: 'Field', name: { kind: 'Name', value: 'answerCorrect' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'gameId' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GameRandomFactsRoundCreateMutation,
+  GameRandomFactsRoundCreateMutationVariables
+>
+export const GameRandomFactsVoteCreateDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'gameRandomFactsVoteCreate' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'invitationCode' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'roundId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'answer' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'gameRandomFactsVoteCreate' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: {
+                  kind: 'ObjectValue',
+                  fields: [
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'invitationCode' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'invitationCode' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'roundId' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'roundId' },
+                      },
+                    },
+                    {
+                      kind: 'ObjectField',
+                      name: { kind: 'Name', value: 'answer' },
+                      value: {
+                        kind: 'Variable',
+                        name: { kind: 'Name', value: 'answer' },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'result' },
                   selectionSet: {
                     kind: 'SelectionSet',
                     selections: [
@@ -1029,132 +1197,8 @@ export const CreateGameRandomFactsVoteDocument = {
     },
   ],
 } as unknown as DocumentNode<
-  CreateGameRandomFactsVoteMutation,
-  CreateGameRandomFactsVoteMutationVariables
->
-export const UpdateGameRandomFactsRoundByRowIdDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'updateGameRandomFactsRoundByRowId' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'gameRandomFactsRoundPatch' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'GameRandomFactsRoundPatch' },
-            },
-          },
-        },
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'rowId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'updateGameRandomFactsRoundByRowId' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'input' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: {
-                        kind: 'Name',
-                        value: 'gameRandomFactsRoundPatch',
-                      },
-                      value: {
-                        kind: 'Variable',
-                        name: {
-                          kind: 'Name',
-                          value: 'gameRandomFactsRoundPatch',
-                        },
-                      },
-                    },
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'rowId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'rowId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'gameRandomFactsRound' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'FragmentSpread',
-                        name: {
-                          kind: 'Name',
-                          value: 'GameRandomFactsRoundItem',
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-    {
-      kind: 'FragmentDefinition',
-      name: { kind: 'Name', value: 'GameRandomFactsRoundItem' },
-      typeCondition: {
-        kind: 'NamedType',
-        name: { kind: 'Name', value: 'GameRandomFactsRound' },
-      },
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            alias: { kind: 'Name', value: 'id' },
-            name: { kind: 'Name', value: 'rowId' },
-          },
-          { kind: 'Field', name: { kind: 'Name', value: 'answerCorrect' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'gameId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'questionerName' } },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  UpdateGameRandomFactsRoundByRowIdMutation,
-  UpdateGameRandomFactsRoundByRowIdMutationVariables
+  GameRandomFactsVoteCreateMutation,
+  GameRandomFactsVoteCreateMutationVariables
 >
 export const AllEventsDocument = {
   kind: 'Document',
@@ -1238,7 +1282,6 @@ export const AllEventsDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'name' } },
           { kind: 'Field', name: { kind: 'Name', value: 'start' } },
           { kind: 'Field', name: { kind: 'Name', value: 'end' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'discordInviteCode' } },
           { kind: 'Field', name: { kind: 'Name', value: 'streamUrl' } },
           { kind: 'Field', name: { kind: 'Name', value: 'commonDonationUrl' } },
           {
@@ -1445,7 +1488,6 @@ export const EventByNameDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'name' } },
           { kind: 'Field', name: { kind: 'Name', value: 'start' } },
           { kind: 'Field', name: { kind: 'Name', value: 'end' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'discordInviteCode' } },
           { kind: 'Field', name: { kind: 'Name', value: 'streamUrl' } },
           { kind: 'Field', name: { kind: 'Name', value: 'commonDonationUrl' } },
           {
@@ -1526,89 +1568,6 @@ export const EventByNameDocument = {
     },
   ],
 } as unknown as DocumentNode<EventByNameQuery, EventByNameQueryVariables>
-export const AllGameEstimationNumericLeaderboardViewsDocument = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'allGameEstimationNumericLeaderboardViews' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: {
-            kind: 'Variable',
-            name: { kind: 'Name', value: 'gameId' },
-          },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: {
-              kind: 'Name',
-              value: 'allGameEstimationNumericLeaderboardViews',
-            },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'condition' },
-                value: {
-                  kind: 'ObjectValue',
-                  fields: [
-                    {
-                      kind: 'ObjectField',
-                      name: { kind: 'Name', value: 'gameId' },
-                      value: {
-                        kind: 'Variable',
-                        name: { kind: 'Name', value: 'gameId' },
-                      },
-                    },
-                  ],
-                },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'nodes' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'gameId' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'playerName' },
-                      },
-                      {
-                        kind: 'Field',
-                        name: { kind: 'Name', value: 'totalPoints' },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode<
-  AllGameEstimationNumericLeaderboardViewsQuery,
-  AllGameEstimationNumericLeaderboardViewsQueryVariables
->
 export const AllGameEstimationNumericRoundsDocument = {
   kind: 'Document',
   definitions: [
@@ -1802,7 +1761,6 @@ export const AllGameRandomFactsRoundsDocument = {
           },
           { kind: 'Field', name: { kind: 'Name', value: 'answerCorrect' } },
           { kind: 'Field', name: { kind: 'Name', value: 'gameId' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'questionerName' } },
         ],
       },
     },
@@ -2092,6 +2050,92 @@ export const GameByIdDocument = {
     },
   ],
 } as unknown as DocumentNode<GameByIdQuery, GameByIdQueryVariables>
+export const GameEstimationNumericLeaderboardDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'gameEstimationNumericLeaderboard' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'invitationCode' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'gameId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'gameEstimationNumericLeaderboard' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'invitationCode' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'invitationCode' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'gameId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'gameId' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'nodes' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'playerName' },
+                      },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'totalPoints' },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GameEstimationNumericLeaderboardQuery,
+  GameEstimationNumericLeaderboardQueryVariables
+>
 export const GameEstimationNumericVoteByPlayerIdAndRoundIdDocument = {
   kind: 'Document',
   definitions: [
@@ -2194,6 +2238,70 @@ export const GameEstimationNumericVoteByPlayerIdAndRoundIdDocument = {
 } as unknown as DocumentNode<
   GameEstimationNumericVoteByPlayerIdAndRoundIdQuery,
   GameEstimationNumericVoteByPlayerIdAndRoundIdQueryVariables
+>
+export const GameRandomFactsRoundQuestionerNameDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'gameRandomFactsRoundQuestionerName' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'invitationCode' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'roundId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'Int' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'gameRandomFactsRoundQuestionerName' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'invitationCode' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'invitationCode' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'roundId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'roundId' },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  GameRandomFactsRoundQuestionerNameQuery,
+  GameRandomFactsRoundQuestionerNameQueryVariables
 >
 export const GameRandomFactsVoteByPlayerIdAndRoundIdDocument = {
   kind: 'Document',
@@ -2317,6 +2425,20 @@ export const PlayerByInvitationCodeFnDocument = {
         selections: [
           {
             kind: 'Field',
+            name: { kind: 'Name', value: 'eventDiscordInviteCode' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'invitationCode' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'invitationCode' },
+                },
+              },
+            ],
+          },
+          {
+            kind: 'Field',
             name: { kind: 'Name', value: 'playerByInvitationCodeFn' },
             arguments: [
               {
@@ -2417,13 +2539,6 @@ export const PlayerByInvitationCodeFnDocument = {
                                   },
                                   {
                                     kind: 'Field',
-                                    name: {
-                                      kind: 'Name',
-                                      value: 'discordInviteCode',
-                                    },
-                                  },
-                                  {
-                                    kind: 'Field',
                                     name: { kind: 'Name', value: 'streamUrl' },
                                   },
                                   {
@@ -2463,6 +2578,17 @@ export const PlayerNameByIdDocument = {
       variableDefinitions: [
         {
           kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'invitationCode' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
           type: {
             kind: 'NonNullType',
@@ -2477,6 +2603,14 @@ export const PlayerNameByIdDocument = {
             kind: 'Field',
             name: { kind: 'Name', value: 'playerNameById' },
             arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'invitationCode' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'invitationCode' },
+                },
+              },
               {
                 kind: 'Argument',
                 name: { kind: 'Name', value: 'id' },

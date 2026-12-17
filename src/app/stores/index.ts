@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export const useStore = defineStore(
   'trapparty',
@@ -9,12 +9,19 @@ export const useStore = defineStore(
     const participationDataSet = (participationDataNew: ParticipationData) =>
       (participationData.value = participationDataNew)
 
+    const invitationCode = computed(() =>
+      participationData.value.role === 'player'
+        ? participationData.value.invitationCode
+        : undefined,
+    )
+
     const twinToken = ref<string | undefined>()
 
     const twinTokenSet = (token: string | undefined) =>
       (twinToken.value = token)
 
     return {
+      invitationCode,
       participationData,
       participationDataSet,
       twinToken,

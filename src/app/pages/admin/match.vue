@@ -6,23 +6,37 @@
       {{ error }}
     </div>
 
-    <div
+    <form
       v-if="accessDenied"
-      class="rounded bg-red-100 p-4 text-center text-red-700"
+      class="flex flex-col gap-2 rounded border border-gray-600 bg-gray-900 p-6"
+      @submit.prevent="handleTokenSubmit"
     >
-      <p class="text-lg font-semibold">{{ t('accessDenied') }}</p>
-      <p class="text-sm">{{ t('adminAccessRequired') }}</p>
-    </div>
+      <label class="font-semibold text-gray-100" for="token">
+        {{ t('adminToken') }}
+      </label>
+      <input
+        id="token"
+        v-model="tokenInput"
+        autocomplete="current-password"
+        class="rounded border border-gray-600 bg-gray-800 px-3 py-2 text-gray-100"
+        type="password"
+      />
+      <button
+        class="rounded bg-blue-700 px-6 py-2 font-semibold text-white disabled:opacity-50"
+        :disabled="loading || !tokenInput"
+        type="submit"
+      >
+        {{ t('signIn') }}
+      </button>
+    </form>
 
-    <template v-if="!accessDenied">
+    <template v-else>
       <!-- Configuration Form -->
       <section class="rounded border border-gray-600 bg-gray-900 p-6">
         <h2 class="mb-4 text-2xl font-semibold text-gray-100">
           {{ t('configTitle') }}
         </h2>
         <form class="flex flex-col gap-6" @submit.prevent="handleSubmit">
-          <!-- Admin Token removed: using player state for auth -->
-
           <!-- Start Date -->
           <div class="flex flex-col gap-2">
             <label class="font-semibold text-gray-100" for="startAt">
@@ -149,6 +163,23 @@
         </div>
       </section>
 
+      <!-- Wristbands -->
+      <section
+        v-if="tagUrls.length"
+        class="rounded border border-gray-600 bg-gray-900 p-6"
+      >
+        <h2 class="mb-4 text-2xl font-semibold text-gray-100">
+          {{ t('tagsTitle') }}
+        </h2>
+        <p class="mb-2 text-sm text-gray-400">{{ t('tagsDescription') }}</p>
+        <textarea
+          class="w-full rounded border border-gray-600 bg-gray-800 px-3 py-2 font-mono text-sm text-gray-100"
+          readonly
+          rows="6"
+          :value="tagUrls.join('\n')"
+        />
+      </section>
+
       <!-- Export Section -->
       <section class="rounded border border-gray-600 bg-gray-900 p-6">
         <h2 class="mb-4 text-2xl font-semibold text-gray-100">
@@ -194,14 +225,10 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ middleware: ['admin-match'] })
+definePageMeta({ robots: false })
 
 const { t } = useI18n()
-const store = useStore()
-const adminPlayerId = computed(() => {
-  const pd = store.participationData
-  return pd && pd.role === 'player' ? pd.playerId : ''
-})
+const localePath = useLocalePath()
 
 interface MatchStats {
   now: string
@@ -215,10 +242,24 @@ interface MatchStats {
   expectedRemainingTries: number
 }
 
+interface MatchConfig {
+  startAt: string
+  endAt: string
+  players: string[]
+  tags?: Record<string, string>
+  targetMatches: number
+}
+
+// The token lives in session storage only, so it is never part of a URL or the persisted store.
+const ADMIN_TOKEN_KEY = 'trapparty-match-admin-token'
+
 const loading = ref(false)
 const error = ref('')
 const stats = ref<MatchStats | null>(null)
-const accessDenied = ref(false)
+const accessDenied = ref(true)
+const adminToken = ref('')
+const tokenInput = ref('')
+const tags = ref<Record<string, string>>({})
 
 const form = reactive({
   startAt: '',
@@ -234,6 +275,15 @@ const form = reactive({
       .filter((line) => line.length > 0 && UUID_REGEX.test(line))
   },
 })
+
+const tagUrls = computed(() =>
+  import.meta.client
+    ? Object.entries(tags.value).map(
+        ([tag, invitationCode]) =>
+          `${invitationCode} ${window.location.origin}${localePath({ path: '/event/2025/dashboard', query: { tag } })}`,
+      )
+    : [],
+)
 
 const toIsoString = (datetimeLocal: string): string => {
   if (!datetimeLocal) return ''
@@ -265,12 +315,32 @@ const formatMs = (ms: number): string => {
   return `${seconds}s`
 }
 
+const getErrorMessage = (err: unknown, fallback: string) =>
+  (((err as Record<string, unknown>)?.data as Record<string, unknown>)
+    ?.statusMessage as string) || fallback
+
+const applyResponse = (response: unknown) => {
+  if (!response || typeof response !== 'object') return
+
+  const res = response as { config?: MatchConfig; stats?: MatchStats }
+
+  stats.value = res.stats || null
+
+  if (res.config) {
+    form.startAt = fromIsoString(res.config.startAt || '')
+    form.endAt = fromIsoString(res.config.endAt || '')
+    form.targetMatches = res.config.targetMatches || 0
+    form.playersText = (res.config.players || []).join('\n')
+    tags.value = res.config.tags || {}
+  }
+}
+
 const exportData = async (filterType: 'all' | 'success' | 'failed') => {
   try {
     const response = await $fetch('/api/game/match/export', {
       method: 'POST',
       body: {
-        token: adminPlayerId.value,
+        token: adminToken.value,
         filterType,
       },
     })
@@ -289,35 +359,21 @@ const exportData = async (filterType: 'all' | 'success' | 'failed') => {
       URL.revokeObjectURL(url)
     }
   } catch (err) {
-    const error_data = (err as Record<string, unknown>)?.data as
-      Record<string, unknown> | undefined
-    error.value =
-      (error_data?.statusMessage as string) || 'Failed to export data'
+    error.value = getErrorMessage(err, 'Failed to export data')
   }
 }
 
-const checkAdminAccess = async () => {
-  const playerData = store.participationData
-  if (!playerData || playerData.role !== 'player' || !playerData.playerId) {
-    accessDenied.value = true
-    return
-  }
-
+const checkAdminAccess = async (token: string) => {
   try {
-    const response = await $fetch('/api/game/match/access-check', {
+    await $fetch('/api/game/match/access-check', {
       method: 'POST',
-      body: {
-        token: playerData.playerId,
-      },
+      body: { token },
     })
-
-    if (response && typeof response === 'object' && 'allowed' in response) {
-      const res = response as Record<string, unknown>
-      if (!(res.allowed as boolean)) {
-        accessDenied.value = true
-      }
-    }
+    adminToken.value = token
+    sessionStorage.setItem(ADMIN_TOKEN_KEY, token)
+    accessDenied.value = false
   } catch {
+    sessionStorage.removeItem(ADMIN_TOKEN_KEY)
     accessDenied.value = true
   }
 }
@@ -325,24 +381,30 @@ const checkAdminAccess = async () => {
 const loadStats = async () => {
   try {
     error.value = ''
-    const response = await $fetch('/api/game/match')
-    if (response && typeof response === 'object' && 'stats' in response) {
-      const res = response as Record<string, unknown>
-      stats.value = (res.stats as MatchStats) || null
-      if (res.config && typeof res.config === 'object') {
-        const config = res.config as Record<string, unknown>
-        form.startAt = fromIsoString((config.startAt as string) || '')
-        form.endAt = fromIsoString((config.endAt as string) || '')
-        form.targetMatches = (config.targetMatches as number) || 0
-        const players = config.players as string[]
-        form.playersText = Array.isArray(players) ? players.join('\n') : ''
-      }
-    }
+    applyResponse(
+      await $fetch('/api/game/match', {
+        method: 'POST',
+        body: { token: adminToken.value },
+      }),
+    )
   } catch (err) {
-    const error_data = (err as Record<string, unknown>)?.data as
-      Record<string, unknown> | undefined
-    error.value =
-      (error_data?.statusMessage as string) || 'Failed to load game status'
+    error.value = getErrorMessage(err, 'Failed to load game status')
+  }
+}
+
+const handleTokenSubmit = async () => {
+  loading.value = true
+  try {
+    error.value = ''
+    await checkAdminAccess(tokenInput.value)
+    tokenInput.value = ''
+    if (accessDenied.value) {
+      error.value = t('accessDenied')
+      return
+    }
+    await loadStats()
+  } finally {
+    loading.value = false
   }
 }
 
@@ -364,16 +426,13 @@ const handleResetTries = async () => {
     await $fetch('/api/game/match/reset', {
       method: 'POST',
       body: {
-        playerId: adminPlayerId.value,
+        token: adminToken.value,
       },
     })
 
     await loadStats()
   } catch (err) {
-    const errorData = (err as Record<string, unknown>)?.data as
-      Record<string, unknown> | undefined
-    error.value =
-      (errorData?.statusMessage as string) || 'Failed to reset tries'
+    error.value = getErrorMessage(err, 'Failed to reset tries')
   } finally {
     loading.value = false
   }
@@ -384,7 +443,7 @@ const handleSubmit = async () => {
   try {
     error.value = ''
     const payload: Record<string, unknown> = {
-      token: adminPlayerId.value,
+      token: adminToken.value,
     }
 
     if (form.startAt) payload.startAt = toIsoString(form.startAt)
@@ -392,45 +451,24 @@ const handleSubmit = async () => {
     if (form.targetMatches !== null) payload.targetMatches = form.targetMatches
     if (form.parsedPlayers.length > 0) payload.players = form.parsedPlayers
 
-    const response = await $fetch('/api/game/match', {
-      method: 'POST',
-      body: payload,
-    })
-
-    if (
-      response &&
-      typeof response === 'object' &&
-      'stats' in response &&
-      'config' in response
-    ) {
-      const res = response as Record<string, unknown>
-      const resStats = res.stats as Record<string, unknown>
-      const resConfig = res.config as Record<string, unknown>
-      stats.value = {
-        now: new Date().toISOString(),
-        startAt: (resConfig.startAt as string) || '',
-        endAt: (resConfig.endAt as string) || '',
-        triedCount: (resStats.triedCount as number) || 0,
-        matchesSoFar: (resStats.matchesSoFar as number) || 0,
-        targetMatches: (resConfig.targetMatches as number) || 0,
-        elapsedMs: 0,
-        remainingMs: 0,
-        expectedRemainingTries: 0,
-      }
-      error.value = ''
-    }
+    applyResponse(
+      await $fetch('/api/game/match', {
+        method: 'POST',
+        body: payload,
+      }),
+    )
   } catch (err) {
-    const error_data = (err as Record<string, unknown>)?.data as
-      Record<string, unknown> | undefined
-    error.value =
-      (error_data?.statusMessage as string) || 'Failed to update configuration'
+    error.value = getErrorMessage(err, 'Failed to update configuration')
   } finally {
     loading.value = false
   }
 }
 
 onMounted(async () => {
-  await checkAdminAccess()
+  const token = sessionStorage.getItem(ADMIN_TOKEN_KEY)
+  if (!token) return
+
+  await checkAdminAccess(token)
   if (!accessDenied.value) {
     await loadStats()
   }
@@ -463,7 +501,10 @@ en:
   updating: Updating...
   refresh: Refresh Stats
   accessDenied: Access Denied
-  adminAccessRequired: Only the designated admin player can access this page.
+  adminToken: Admin token
+  signIn: Sign in
+  tagsDescription: Write each URL onto the wristband of the guest with the invitation code before it. The URL holds no invitation code, so a copied wristband cannot sign anyone in.
+  tagsTitle: Wristbands
 de:
   adminMatchTitle: Match-Spiel Admin
   statsTitle: Spielstatistiken
@@ -489,5 +530,8 @@ de:
   updating: Wird aktualisiert...
   refresh: Statistiken aktualisieren
   accessDenied: Zugriff verweigert
-  adminAccessRequired: Nur der designierte Admin-Spieler kann auf diese Seite zugreifen.
+  adminToken: Admin-Token
+  signIn: Anmelden
+  tagsDescription: Schreibe jede URL auf das Armband des Gastes mit dem davorstehenden Teilnahmecode. Die URL enthält keinen Teilnahmecode, sodass ein kopiertes Armband niemanden anmeldet.
+  tagsTitle: Armbänder
 </i18n>
