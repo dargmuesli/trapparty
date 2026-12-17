@@ -5,11 +5,35 @@ import { test } from 'node:test'
 import {
   TWIN_CONFIG_DEFAULT as config,
   twinAssign,
+  twinClueAdd,
   twinPairsOpen,
   twinPartner,
   twinScan,
   twinStateCreate,
+  twinView,
 } from './utils/twin.ts'
+
+test('gives arrival clues and reveals the initial later', () => {
+  const { assign, state } = setup(config.poolMin)
+  for (const [i, p] of Object.values(state.players).entries()) p.arrivedAt = i
+  assign(0)
+  const pair = twinPairsOpen(state, 'p0')[0]!
+  const partner = state.players[twinPartner(pair, 'p0')]!
+  const twinFind = (now: number) =>
+    twinView({ guestId: 'p0', now, state }).twins.find((t) => t.id === pair.id)!
+
+  twinClueAdd({
+    scanned: { arrivedAt: 0.5, name: 'X' },
+    scannerId: 'p0',
+    state,
+  })
+  assert.deepEqual(twinFind(0).clues[0], {
+    name: 'X',
+    relation: partner.arrivedAt! < 0.5 ? 'earlier' : 'later',
+  })
+  assert.equal(twinFind(0).initial, undefined)
+  assert.equal(twinFind(config.initialAfterMs).initial, partner.name.charAt(0))
+})
 
 const setup = (count: number, now = 0) => {
   const state = twinStateCreate()
@@ -17,6 +41,7 @@ const setup = (count: number, now = 0) => {
     state.players[`p${i}`] = {
       guestId: `p${i}`,
       name: `P${i}`,
+      arrivedAt: 0,
       searching: true,
       seenAt: now,
     }
@@ -32,6 +57,7 @@ test('waits for the minimum pool', () => {
   state.players.late = {
     guestId: 'late',
     name: 'Late',
+    arrivedAt: 0,
     searching: true,
     seenAt: 0,
   }

@@ -9,9 +9,16 @@ export const useStore = defineStore(
     const participationDataSet = (participationDataNew: ParticipationData) =>
       (participationData.value = participationDataNew)
 
+    const twinToken = ref<string | undefined>()
+
+    const twinTokenSet = (token: string | undefined) =>
+      (twinToken.value = token)
+
     return {
       participationData,
       participationDataSet,
+      twinToken,
+      twinTokenSet,
     }
   },
   { persist: true },

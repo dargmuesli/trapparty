@@ -1,3 +1,10 @@
+import type {
+  TwinClue,
+  TwinLeaderboard,
+  TwinView,
+  TwinViewMatch,
+} from '../../shared/types/twin.ts'
+
 export interface TwinConfig {
   /** Nobody gets a twin before this many players are searching, so early birds cannot deduce each other. */
   poolMin: number
@@ -5,10 +12,13 @@ export interface TwinConfig {
   inactiveAfterMs: number
   /** Open twins per player: the current one plus the backlog. */
   openMax: number
+  /** When a twin's first initial is revealed. */
+  initialAfterMs: number
 }
 
 export interface TwinPlayer {
   guestId: string
+  attendanceId?: string
   name: string
   arrivedAt?: number
   checkedOut?: boolean
@@ -24,6 +34,7 @@ export interface TwinPair {
   createdAt: number
   matchedAt?: number
   closedAt?: number
+  clues: (TwinClue & { by: string })[]
 }
 
 export interface TwinState {
@@ -37,6 +48,7 @@ export const TWIN_CONFIG_DEFAULT: TwinConfig = {
   poolMin: 8,
   inactiveAfterMs: 5 * 60 * 1000,
   openMax: 3,
+  initialAfterMs: 3 * 60 * 1000,
 }
 
 export const TWIN_SYMBOLS = [
@@ -90,6 +102,8 @@ export const twinIsActive = (
 ) =>
   !!player &&
   player.searching &&
+  // only guests checked in at the party can be found
+  player.arrivedAt !== undefined &&
   !player.checkedOut &&
   now - player.seenAt < config.inactiveAfterMs
 
@@ -184,6 +198,7 @@ export const twinAssign = ({
       symbol:
         symbols[Math.floor(random() * symbols.length)] ?? TWIN_SYMBOLS[0]!,
       createdAt: now,
+      clues: [],
     }
 
     state.pairs.push(pair)
@@ -224,4 +239,101 @@ export const twinScan = ({
   }
 
   return pair
+}
+
+/** Tells the scanner, for each open twin, whether the twin arrived earlier or later than the scanned guest. */
+export const twinClueAdd = ({
+  scanned,
+  scannerId,
+  state,
+}: {
+  scanned: { arrivedAt?: number; name: string }
+  scannerId: string
+  state: TwinState
+}) => {
+  if (scanned.arrivedAt === undefined) return
+
+  for (const pair of twinPairsOpen(state, scannerId)) {
+    const arrivedAt = state.players[twinPartner(pair, scannerId)]?.arrivedAt
+    if (arrivedAt === undefined || arrivedAt === scanned.arrivedAt) continue
+
+    pair.clues.push({
+      by: scannerId,
+      name: scanned.name,
+      relation: arrivedAt < scanned.arrivedAt ? 'earlier' : 'later',
+    })
+  }
+}
+
+export const twinMatchView = (
+  state: TwinState,
+  pair: TwinPair,
+  guestId: string,
+): TwinViewMatch => {
+  const partner = state.players[twinPartner(pair, guestId)]
+  return {
+    at: pair.matchedAt ?? 0,
+    attendanceId: partner?.attendanceId,
+    name: partner?.name ?? '?',
+    symbol: pair.symbol,
+  }
+}
+
+export const twinView = ({
+  config = TWIN_CONFIG_DEFAULT,
+  guestId,
+  now,
+  state,
+}: {
+  config?: TwinConfig
+  guestId: string
+  now: number
+  state: TwinState
+}): TwinView => {
+  const player = state.players[guestId]
+  const mine = state.pairs.filter((p) => p.a === guestId || p.b === guestId)
+
+  return {
+    matches: mine
+      .filter((p) => p.matchedAt)
+      .sort((x, y) => y.matchedAt! - x.matchedAt!)
+      .map((p) => twinMatchView(state, p, guestId)),
+    name: player?.name ?? '?',
+    poolWaiting:
+      Object.values(state.players).filter((p) => twinIsActive(p, now, config))
+        .length < config.poolMin,
+    searching: !!player?.searching,
+    twins: mine
+      .filter(twinIsOpen)
+      .sort((x, y) => y.createdAt - x.createdAt)
+      .map((p) => ({
+        clues: p.clues
+          .filter((c) => c.by === guestId)
+          .map(({ name, relation }) => ({ name, relation })),
+        id: p.id,
+        initial:
+          now - p.createdAt >= config.initialAfterMs
+            ? state.players[twinPartner(p, guestId)]?.name
+                .charAt(0)
+                .toUpperCase()
+            : undefined,
+        since: p.createdAt,
+      })),
+  }
+}
+
+/** Lists only players with a match, as listing everyone would reveal who is playing. */
+export const twinLeaderboard = (state: TwinState): TwinLeaderboard => {
+  const counts = new Map<string, number>()
+  const matched = state.pairs.filter((p) => p.matchedAt)
+  for (const pair of matched)
+    for (const id of [pair.a, pair.b]) counts.set(id, (counts.get(id) ?? 0) + 1)
+
+  return {
+    entries: [...counts]
+      .map(([id, twins]) => ({ name: state.players[id]?.name ?? '?', twins }))
+      .sort((x, y) => y.twins - x.twins)
+      .slice(0, 10),
+    matchesTotal: matched.length,
+  }
 }

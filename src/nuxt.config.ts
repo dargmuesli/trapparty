@@ -22,9 +22,22 @@ export default defineNuxtConfig(
         },
       },
       runtimeConfig: {
+        public: {
+          trapparty: {
+            vibetypeUrl: 'https://vibetype.app',
+          },
+        },
         trapparty: {
           admin: {
             token: '',
+          },
+          twin: {
+            poolMin: 8,
+          },
+          vibetype: {
+            eventId: '',
+            graphqlUrl: 'https://postgraphile.vibetype.app/graphql',
+            jwt: '',
           },
         },
       },
