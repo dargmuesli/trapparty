@@ -46,6 +46,8 @@ import { consola } from 'consola'
 import { useGameByIdQuery } from '~~/gql/documents/queries/game/gameById'
 import { getGameItem } from '~~/gql/documents/fragments/gameItem'
 
+definePageMeta({ robots: false })
+
 const localePath = useLocalePath()
 const { t } = useI18n()
 const store = useStore()

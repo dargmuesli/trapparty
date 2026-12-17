@@ -1,3 +1,20 @@
+## [8.0.0-beta.1](https://github.com/dargmuesli/trapparty/compare/7.2.3-beta.1...8.0.0-beta.1) (2026-12-16)
+
+### ⚠ BREAKING CHANGES
+
+* **privacy:** keep guest data from the public (#546)
+
+### Bug Fixes
+
+* **privacy:** keep guest data from the public ([#546](https://github.com/dargmuesli/trapparty/issues/546)) ([0514194](https://github.com/dargmuesli/trapparty/commit/05141943eda7eebead5489a4f96912a4ef6bb330))
+
+## [7.2.3-beta.1](https://github.com/dargmuesli/trapparty/compare/7.2.2...7.2.3-beta.1) (2026-12-16)
+
+### Bug Fixes
+
+* **docker:** pin the mkcert version the playwright image provides ([#548](https://github.com/dargmuesli/trapparty/issues/548)) ([1bdb62f](https://github.com/dargmuesli/trapparty/commit/1bdb62f881b0192e3c741f11a5e092cf18979aaf))
+* **docker:** resolve dockerfile lint findings ([#545](https://github.com/dargmuesli/trapparty/issues/545)) ([a07245a](https://github.com/dargmuesli/trapparty/commit/a07245ad8528d412a9a1a5bf318374911a8f48e7))
+
 ## [7.2.3](https://github.com/dargmuesli/trapparty/compare/7.2.2...7.2.3) (2026-12-16)
 
 ### Bug Fixes

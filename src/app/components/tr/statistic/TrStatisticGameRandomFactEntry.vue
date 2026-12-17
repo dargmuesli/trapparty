@@ -29,10 +29,12 @@ const { highscores, playerId, value } = defineProps<{
 }>()
 
 const { t } = useI18n()
+const store = useStore()
 
 // queries
 const playerNameByIdQuery = await usePlayerNameByIdQuery({
   id: playerId,
+  invitationCode: store.invitationCode || '',
 })
 
 // api data
