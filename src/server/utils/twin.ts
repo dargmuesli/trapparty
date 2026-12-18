@@ -321,27 +321,38 @@ export const twinView = ({
   }
 }
 
-/** Lists only players with a match, as listing everyone would reveal who is playing. */
-export const twinLeaderboard = (state: TwinState): TwinLeaderboard => {
-  const totals = new Map<string, { points: number; twins: number }>()
-  const matched = state.pairs.filter((p) => p.matchedAt)
-  for (const pair of matched)
-    for (const id of [pair.a, pair.b]) {
-      const total = totals.get(id) ?? { points: 0, twins: 0 }
-      totals.set(id, {
-        points: total.points + pair.points,
-        twins: total.twins + 1,
-      })
+/** Totals over the given rounds, listing only players with a match, as listing everyone would reveal who is playing. */
+export const twinLeaderboard = (states: TwinState[]): TwinLeaderboard => {
+  const totals = new Map<
+    string,
+    { name: string; points: number; twins: number }
+  >()
+  let matchesTotal = 0
+
+  for (const state of states)
+    for (const pair of state.pairs.filter((p) => p.matchedAt)) {
+      matchesTotal++
+      for (const id of [pair.a, pair.b]) {
+        const total = totals.get(id) ?? { name: '?', points: 0, twins: 0 }
+        totals.set(id, {
+          name: state.players[id]?.name ?? total.name,
+          points: total.points + pair.points,
+          twins: total.twins + 1,
+        })
+      }
     }
 
   return {
-    entries: [...totals]
-      .map(([id, total]) => ({
-        name: state.players[id]?.name ?? '?',
-        ...total,
-      }))
+    entries: [...totals.values()]
       .sort((x, y) => y.points - x.points)
       .slice(0, 10),
-    matchesTotal: matched.length,
+    matchesTotal,
   }
 }
+
+/** Starts the next round with the same players, who keep searching if they did, and the knowledge of who already met. */
+export const twinRoundNext = (state?: TwinState): TwinState => ({
+  pairs: [],
+  players: structuredClone(state?.players ?? {}),
+  scans: [...(state?.scans ?? [])],
+})

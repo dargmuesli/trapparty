@@ -18,7 +18,9 @@
             <div class="flex gap-4">
               <VioButtonColored
                 v-if="
-                  game.isActive && store.participationData?.role === 'player'
+                  game.isActive &&
+                  (store.participationData?.role === 'player' ||
+                    game.type === 'twin')
                 "
                 :aria-label="t('gameLink')"
                 :to="localePath({ path: `/game/${game.id}` })"

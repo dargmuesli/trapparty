@@ -23,6 +23,9 @@ export interface TwinViewMatch {
 }
 
 export interface TwinView {
+  /** The running round of the player's event, if one runs. */
+  gameId?: number
+  roundName?: string
   name: string
   searching: boolean
   /** Fewer players are searching than needed to hand out twins. */
@@ -32,11 +35,13 @@ export interface TwinView {
 }
 
 export interface TwinScanResult {
-  result: 'match' | 'miss' | 'self'
+  /** `stopped` when no round runs. */
+  result: 'match' | 'miss' | 'self' | 'stopped'
   match?: TwinViewMatch
   view: TwinView
 }
 
+/** Totals over all rounds of an event. */
 export interface TwinLeaderboard {
   entries: { name: string; points: number; twins: number }[]
   matchesTotal: number
@@ -47,4 +52,24 @@ export interface TwinFeedMatch {
   names: [string, string]
   points: number
   symbol: string
+}
+
+/** Sent on the feed when a round starts or stops. */
+export interface TwinFeedRound {
+  gameId?: number
+}
+
+export interface TwinAdminGame {
+  id: number
+  name: string
+  isActive: boolean
+  players: number
+  searching: number
+  openTwins: number
+  matches: number
+}
+
+export interface TwinAdminStatus {
+  event: { id: number; name: string }
+  games: TwinAdminGame[]
 }

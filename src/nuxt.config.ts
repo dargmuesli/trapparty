@@ -13,14 +13,6 @@ export default defineNuxtConfig(
       css: ['~/assets/css/trapparty.css'],
       extends: ['@dargmuesli/nuxt-vio'],
       modules: ['@nuxt/fonts', 'pinia-plugin-persistedstate/nuxt'],
-      nitro: {
-        storage: {
-          fs: {
-            driver: 'fs',
-            base: './.data/db',
-          },
-        },
-      },
       runtimeConfig: {
         public: {
           trapparty: {
@@ -31,8 +23,8 @@ export default defineNuxtConfig(
           admin: {
             token: '',
           },
+          databaseUrl: '',
           vibetype: {
-            eventId: '',
             graphqlUrl: 'https://postgraphile.vibetype.app/graphql',
             jwt: '',
           },

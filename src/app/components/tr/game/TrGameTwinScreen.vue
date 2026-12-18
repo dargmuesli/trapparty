@@ -43,10 +43,15 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
-const { feed, leaderboard } = useTwinLive()
+const localePath = useLocalePath()
+const { gameId } = defineProps<{ gameId: number }>()
+const { feed, leaderboard, round } = useTwinLive(() => gameId)
 
-const title = t('title')
-useHeadDefault({ title })
+// a new round started
+watch(round, (r) => {
+  if (r?.gameId !== undefined && r.gameId !== gameId)
+    navigateTo(localePath({ path: `/game/${r.gameId}/statistic` }))
+})
 </script>
 
 <i18n lang="yaml">

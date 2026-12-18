@@ -295,10 +295,6 @@ RUN npm rm -g pnpm \
 
 COPY ./sqitch/ ./sqitch/
 
-# A volume mounted here copies this directory's ownership, so the server can persist game state.
-RUN mkdir -p /srv/app/src/.data \
-    && chown node:node /srv/app/src/.data
-
 # hadolint ignore=DL3066
 USER node
 

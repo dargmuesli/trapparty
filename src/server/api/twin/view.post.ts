@@ -2,19 +2,21 @@ import { defineEventHandler } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
   const { token } = await twinBody(event)
+  const { round, session } = await twinContext(token)
 
-  // a player who joined before checking in becomes able to play once vibetype knows their arrival
-  const known = await twinStoreRead()
-  const knownId = twinSessionGuestId(known, token)
-  const guest = known.state.players[knownId]?.attendanceId
-    ? undefined
-    : await vibetypeGuestByGuestId(knownId)
+  if (round) {
+    // a player who joined before checking in becomes able to play once vibetype knows their arrival
+    const known = (await twinStateLoad(round.id)).players[session.guestId]
+    const guest = known?.attendanceId
+      ? undefined
+      : await vibetypeGuestByGuestId(session.guestId)
 
-  const guestId = await twinStoreChange((current) => {
-    const id = twinSessionGuestId(current, token)
-    if (guest) twinPlayerUpdate(current.state, guest)
-    return id
-  })
+    await twinStoreChange(round.id, (state) => {
+      if (guest) twinPlayerUpdate(state, guest)
+      const player = state.players[session.guestId]
+      if (player) player.seenAt = Date.now()
+    })
+  }
 
-  return twinViewOf(guestId)
+  return twinViewOf(session, round)
 })

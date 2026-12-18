@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto'
-
 import { createError, defineEventHandler } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
@@ -16,27 +14,14 @@ export default defineEventHandler(async (event) => {
 
   if (!guest) throw createError({ status: 404, statusText: 'Unknown guest' })
 
-  const token = randomUUID()
+  const session = { eventId: await twinEventOf(guest), guestId: guest.guestId }
 
-  await twinStoreChange((current) => {
-    if (isViaWristband) {
-      if (current.claimed.includes(guest.guestId))
-        throw createError({
-          status: 409,
-          statusText: 'Wristband already claimed',
-        })
-      current.claimed.push(guest.guestId)
-    }
+  if (isViaWristband && !(await twinClaim(session)))
+    throw createError({ status: 409, statusText: 'Wristband already claimed' })
 
-    current.state.players[guest.guestId] ??= {
-      guestId: guest.guestId,
-      name: guest.name,
-      searching: false,
-      seenAt: Date.now(),
-    }
-    twinPlayerUpdate(current.state, guest)
-    current.sessions[token] = guest.guestId
-  })
+  const token = await twinSessionCreate(session)
+  const round = await twinRoundActive(session.eventId)
+  if (round) await twinStoreChange(round.id, (s) => twinPlayerUpdate(s, guest))
 
-  return { token, view: await twinViewOf(guest.guestId) }
+  return { token, view: await twinViewOf(session, round) }
 })

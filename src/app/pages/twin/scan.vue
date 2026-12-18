@@ -79,12 +79,19 @@
       </div>
 
       <!-- self -->
+      <p
+        v-else-if="scan.result === 'stopped'"
+        class="rounded-xl bg-gray-800 p-4 text-xl"
+      >
+        {{ t('noRound') }}
+      </p>
+
       <p v-else class="text-3xl font-bold">{{ t('self') }}</p>
     </template>
 
     <NuxtLink
       class="rounded-2xl bg-gray-800 px-6 py-4 text-xl font-semibold"
-      :to="localePath({ path: '/twin' })"
+      :to="backPath"
     >
       {{ t('back') }}
     </NuxtLink>
@@ -106,6 +113,12 @@ const attendanceId = computed(() =>
 const busy = ref(false)
 const error = ref('')
 const scan = ref<TwinScanResult>()
+
+const pathFor = (view?: TwinView) =>
+  localePath({
+    path: view?.gameId === undefined ? '/twin' : `/game/${view.gameId}`,
+  })
+const backPath = computed(() => pathFor(scan.value?.view))
 
 const vibetypeLink = (id: string) =>
   `${config.public.trapparty.vibetypeUrl}/attendance/view/${id}`
@@ -142,12 +155,15 @@ const join = async () => {
   busy.value = true
   error.value = ''
   try {
-    const res = await $fetch<{ token: string }>('/api/twin/join', {
-      method: 'POST',
-      body: { attendanceId: attendanceId.value },
-    })
+    const res = await $fetch<{ token: string; view?: TwinView }>(
+      '/api/twin/join',
+      {
+        method: 'POST',
+        body: { attendanceId: attendanceId.value },
+      },
+    )
     store.twinTokenSet(res.token)
-    await navigateTo(localePath({ path: '/twin' }))
+    await navigateTo(pathFor(res.view))
   } catch (e) {
     const code = (e as { statusCode?: number })?.statusCode
     error.value = code === 409 ? t('claimed') : t('failed')
@@ -159,11 +175,11 @@ const join = async () => {
 const findNext = async () => {
   busy.value = true
   try {
-    await $fetch('/api/twin/search', {
+    const view = await $fetch<TwinView>('/api/twin/search', {
       method: 'POST',
       body: { token: store.twinToken, searching: true },
     })
-    await navigateTo(localePath({ path: '/twin' }))
+    await navigateTo(pathFor(view))
   } catch {
     error.value = t('failed')
   } finally {
@@ -188,6 +204,7 @@ de:
   connect: Auf vibetype verbinden
   findNext: Nächsten Twin finden
   miss: Nicht dein Twin
+  noRound: Gerade läuft keine Runde.
   self: Das ist dein eigenes Armband.
   twinInitial: 'Twin {n}: {initial}…'
   twinSoon: 'Twin {n}: Initial bald sichtbar'
@@ -206,6 +223,7 @@ en:
   connect: Connect on vibetype
   findNext: Find next twin
   miss: Not your twin
+  noRound: No round is running right now.
   self: That's your own wristband.
   twinInitial: 'Twin {n}: {initial}…'
   twinSoon: 'Twin {n}: initial revealed soon'

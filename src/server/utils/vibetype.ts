@@ -6,6 +6,7 @@ export interface VibetypeGuest {
   arrivedAt?: number
   checkedOut?: boolean
   name: string
+  vibetypeEventId: string
 }
 
 interface Contact {
@@ -58,9 +59,6 @@ const request = async <T>(
   return response.data
 }
 
-const isOfEvent = (eventId?: string) =>
-  eventId === useRuntimeConfig().trapparty.vibetype.eventId
-
 export const vibetypeGuestByAttendanceId = async (attendanceId: string) => {
   const data = await request<{
     attendanceByRowId:
@@ -86,7 +84,7 @@ export const vibetypeGuestByAttendanceId = async (attendanceId: string) => {
 
   const attendance = data.attendanceByRowId
   const guest = attendance?.guestByGuestId
-  if (!attendance || !guest || !isOfEvent(guest.eventId)) return undefined
+  if (!attendance || !guest) return undefined
 
   return {
     arrivedAt: Date.parse(attendance.createdAt),
@@ -94,6 +92,7 @@ export const vibetypeGuestByAttendanceId = async (attendanceId: string) => {
     checkedOut: !!attendance.checkedOut,
     guestId: guest.rowId,
     name: nameGet(guest.contactByContactId),
+    vibetypeEventId: guest.eventId,
   } satisfies VibetypeGuest
 }
 
@@ -118,7 +117,7 @@ export const vibetypeGuestByGuestId = async (guestId: string) => {
   )
 
   const guest = data.guestByRowId
-  if (!guest || !isOfEvent(guest.eventId)) return undefined
+  if (!guest) return undefined
 
   const attendance = guest.attendanceByGuestId
   return {
@@ -127,5 +126,6 @@ export const vibetypeGuestByGuestId = async (guestId: string) => {
     checkedOut: !!attendance?.checkedOut,
     guestId: guest.rowId,
     name: nameGet(guest.contactByContactId),
+    vibetypeEventId: guest.eventId,
   } satisfies VibetypeGuest
 }

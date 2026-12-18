@@ -9,6 +9,7 @@ import {
   twinLeaderboard,
   twinPairsOpen,
   twinPartner,
+  twinRoundNext,
   twinScan,
   twinStateCreate,
   twinView,
@@ -77,13 +78,33 @@ test('scores a match by the number of possible twins', () => {
     scannerId: large!.a,
     state: crowd.state,
   })
-  const board = twinLeaderboard(crowd.state)
+  const board = twinLeaderboard([crowd.state])
   assert.deepEqual(board.entries[0], {
     name: crowd.state.players[large!.a]!.name,
     points: POOL - 1,
     twins: 1,
   })
-  assert.equal(twinLeaderboard(state).entries[0]!.points, 1)
+  assert.equal(twinLeaderboard([state]).entries[0]!.points, 1)
+
+  // the same guest across rounds adds up
+  const total = twinLeaderboard([state, state])
+  assert.equal(total.matchesTotal, 2)
+  assert.deepEqual(total.entries.map((e) => e.name).sort(), ['P0', 'P1'])
+  assert.ok(total.entries.every((e) => e.points === 2 && e.twins === 2))
+})
+
+test('carries players and acquaintances into the next round', () => {
+  const { assign, state } = setup(POOL)
+  assign(0)
+  twinScan({ now: 1, scannedId: 'p1', scannerId: 'p0', state })
+  state.players.p2!.searching = false
+
+  const next = twinRoundNext(state)
+  assert.equal(next.pairs.length, 0)
+  assert.deepEqual(next.scans, state.scans)
+  assert.equal(next.players.p2!.searching, false)
+  next.players.p3!.name = 'changed'
+  assert.equal(state.players.p3!.name, 'P3')
 })
 
 test('never pairs players who scanned each other', () => {

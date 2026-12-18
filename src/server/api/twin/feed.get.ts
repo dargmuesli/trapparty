@@ -1,11 +1,26 @@
 import { defineEventHandler } from 'nuxt/server'
 
-import type { TwinFeedMatch } from '../../../shared/types/twin.ts'
-
 const KEEPALIVE_MS = 25 * 1000
+const REPLAY_COUNT = 10
 
 export default defineEventHandler(async (event) => {
-  const { feed } = await twinStoreRead()
+  const { eventId } = await twinRound(twinQueryGameId(event))
+  const running = await twinRoundActive(eventId)
+  const state = running ? await twinStateLoad(running.id) : undefined
+  const replay = (state?.pairs ?? [])
+    .filter((p) => p.matchedAt)
+    .sort((x, y) => x.matchedAt! - y.matchedAt!)
+    .slice(-REPLAY_COUNT)
+    .map((p) => ({
+      at: p.matchedAt!,
+      names: [state!.players[p.a]!.name, state!.players[p.b]!.name] as [
+        string,
+        string,
+      ],
+      points: p.points,
+      symbol: p.symbol,
+    }))
+
   const encoder = new TextEncoder()
   let cleanup = () => {}
 
@@ -18,14 +33,16 @@ export default defineEventHandler(async (event) => {
           cleanup()
         }
       }
-      const sendMatch = (match: TwinFeedMatch) =>
-        send(`event: match\ndata: ${JSON.stringify(match)}\n\n`)
+      const sendMessage = (message: Parameters<typeof twinFeedPush>[1]) =>
+        send(
+          `event: ${message.event}\ndata: ${JSON.stringify(message.data)}\n\n`,
+        )
 
-      for (const match of feed) sendMatch(match)
+      for (const match of replay) sendMessage({ data: match, event: 'match' })
 
       // proxies close idle connections, so a comment keeps it open
       const keepalive = setInterval(() => send(': keepalive\n\n'), KEEPALIVE_MS)
-      const unlisten = twinFeedListen(sendMatch)
+      const unlisten = twinFeedListen(eventId, sendMessage)
       cleanup = () => {
         clearInterval(keepalive)
         unlisten()

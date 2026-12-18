@@ -7,8 +7,9 @@ export type Incremental<T> =
   | {
       [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never
     }
-/** Available game types: estimation_numeric, random_facts, team_score. */
-export type GameType = 'estimation_numeric' | 'random_facts' | 'team_score'
+/** Available game types: estimation_numeric, random_facts, team_score, twin. */
+export type GameType =
+  'estimation_numeric' | 'random_facts' | 'team_score' | 'twin'
 
 export type CharityOrganizationItemFragment = {
   name: string

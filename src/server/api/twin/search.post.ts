@@ -1,13 +1,17 @@
-import { defineEventHandler } from 'nuxt/server'
+import { createError, defineEventHandler } from 'nuxt/server'
 
 export default defineEventHandler(async (event) => {
   const { searching, token } = await twinBody(event)
+  const { round, session } = await twinContext(token)
 
-  const guestId = await twinStoreChange((current) => {
-    const id = twinSessionGuestId(current, token)
-    current.state.players[id]!.searching = searching === true
-    return id
+  if (!round) throw createError({ status: 409, statusText: 'No round running' })
+
+  await twinStoreChange(round.id, (state) => {
+    const player = state.players[session.guestId]
+    if (!player) return
+    player.searching = searching === true
+    player.seenAt = Date.now()
   })
 
-  return twinViewOf(guestId)
+  return twinViewOf(session, round)
 })
