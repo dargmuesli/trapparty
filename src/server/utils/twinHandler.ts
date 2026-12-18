@@ -32,5 +32,5 @@ export const twinPlayerUpdate = (state: TwinState, guest: VibetypeGuest) => {
 
 export const twinViewOf = async (guestId: string) => {
   const { state } = await twinStoreRead()
-  return twinView({ config: twinConfig(), guestId, now: Date.now(), state })
+  return twinView({ guestId, now: Date.now(), state })
 }

@@ -34,6 +34,7 @@ export default defineEventHandler(async (event): Promise<TwinScanResult> => {
     twinFeedPush(current, {
       at: now,
       names: [state.players[pair.a]!.name, state.players[pair.b]!.name],
+      points: pair.points,
       symbol: pair.symbol,
     })
 

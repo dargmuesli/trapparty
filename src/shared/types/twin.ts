@@ -16,6 +16,7 @@ export interface TwinViewTwin {
 export interface TwinViewMatch {
   at: number
   name: string
+  points: number
   symbol: string
   /** The twin's vibetype attendance, to open their contact card. */
   attendanceId?: string
@@ -37,12 +38,13 @@ export interface TwinScanResult {
 }
 
 export interface TwinLeaderboard {
-  entries: { name: string; twins: number }[]
+  entries: { name: string; points: number; twins: number }[]
   matchesTotal: number
 }
 
 export interface TwinFeedMatch {
   at: number
   names: [string, string]
+  points: number
   symbol: string
 }

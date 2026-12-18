@@ -6,6 +6,7 @@ import {
   TWIN_CONFIG_DEFAULT as config,
   twinAssign,
   twinClueAdd,
+  twinLeaderboard,
   twinPairsOpen,
   twinPartner,
   twinScan,
@@ -13,8 +14,10 @@ import {
   twinView,
 } from './utils/twin.ts'
 
+const POOL = 8
+
 test('gives arrival clues and reveals the initial later', () => {
-  const { assign, state } = setup(config.poolMin)
+  const { assign, state } = setup(POOL)
   for (const [i, p] of Object.values(state.players).entries()) p.arrivedAt = i
   assign(0)
   const pair = twinPairsOpen(state, 'p0')[0]!
@@ -51,23 +54,40 @@ const setup = (count: number, now = 0) => {
   return { assign, state }
 }
 
-test('waits for the minimum pool', () => {
-  const { assign, state } = setup(config.poolMin - 1)
+test('scores a match by the number of possible twins', () => {
+  const { assign, state } = setup(1)
   assert.equal(assign(0).length, 0)
-  state.players.late = {
-    guestId: 'late',
-    name: 'Late',
+  state.players.p1 = {
+    guestId: 'p1',
+    name: 'P1',
     arrivedAt: 0,
     searching: true,
     seenAt: 0,
   }
-  assert.ok(assign(0).length > 0)
-  for (const guestId of Object.keys(state.players))
-    assert.ok(twinPairsOpen(state, guestId).length >= 1, guestId)
+  const [small] = assign(0)
+  assert.equal(small!.points, 1)
+  twinScan({ now: 1, scannedId: 'p1', scannerId: 'p0', state })
+
+  const crowd = setup(POOL)
+  const [large] = crowd.assign(0)
+  assert.equal(large!.points, POOL - 1)
+  twinScan({
+    now: 1,
+    scannedId: large!.b,
+    scannerId: large!.a,
+    state: crowd.state,
+  })
+  const board = twinLeaderboard(crowd.state)
+  assert.deepEqual(board.entries[0], {
+    name: crowd.state.players[large!.a]!.name,
+    points: POOL - 1,
+    twins: 1,
+  })
+  assert.equal(twinLeaderboard(state).entries[0]!.points, 1)
 })
 
 test('never pairs players who scanned each other', () => {
-  const { assign, state } = setup(config.poolMin)
+  const { assign, state } = setup(POOL)
   twinScan({ now: 0, scannedId: 'p0', scannerId: 'p1', state })
   assign(0)
   assert.ok(
@@ -76,7 +96,7 @@ test('never pairs players who scanned each other', () => {
 })
 
 test('matches twins and stops their search', () => {
-  const { assign, state } = setup(config.poolMin)
+  const { assign, state } = setup(POOL)
   assign(0)
   const pair = twinPairsOpen(state, 'p0')[0]!
   const partner = twinPartner(pair, 'p0')
@@ -97,7 +117,7 @@ test('matches twins and stops their search', () => {
 })
 
 test('re-pairs after inactivity, keeps the old twin findable, caps the backlog', () => {
-  const { assign, state } = setup(config.poolMin + 4)
+  const { assign, state } = setup(POOL + 4)
   assign(0)
   const first = twinPairsOpen(state, 'p0')[0]!
   const dropped = twinPartner(first, 'p0')

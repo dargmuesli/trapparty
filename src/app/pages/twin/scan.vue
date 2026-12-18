@@ -30,6 +30,7 @@
         <p class="text-xl">{{ t('match') }}</p>
         <p class="text-9xl">{{ scan.match.symbol }}</p>
         <p class="text-4xl font-bold">{{ scan.match.name }}</p>
+        <p class="text-2xl">{{ t('points', { count: scan.match.points }) }}</p>
         <a
           v-if="scan.match.attendanceId"
           class="block w-full rounded-2xl bg-pink-500 px-6 py-5 text-2xl font-bold"
@@ -178,6 +179,7 @@ useHeadDefault({ title })
 
 <i18n lang="yaml">
 de:
+  points: '+{count} Punkte'
   title: Trap Twin
   mine: Das ist mein Armband
   invitationAlternative: Alternativ öffne den Link aus deiner Einladung.
@@ -195,6 +197,7 @@ de:
   claimed: Dieses Armband gehört schon jemand anderem. Frag bitte die Gastgeber.
   failed: Das hat nicht geklappt. Versuche es nochmal.
 en:
+  points: '+{count} points'
   title: Trap Twin
   mine: This is my wristband
   invitationAlternative: Or open the link from your invitation.

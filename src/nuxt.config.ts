@@ -31,9 +31,6 @@ export default defineNuxtConfig(
           admin: {
             token: '',
           },
-          twin: {
-            poolMin: 8,
-          },
           vibetype: {
             eventId: '',
             graphqlUrl: 'https://postgraphile.vibetype.app/graphql',

@@ -1,22 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { useStorage } from 'nitro/storage'
-import { createError, useRuntimeConfig } from 'nuxt/server'
+import { createError } from 'nuxt/server'
 
 import type { TwinFeedMatch } from '../../shared/types/twin.ts'
-import {
-  TWIN_CONFIG_DEFAULT,
-  twinAssign,
-  twinStateCreate,
-  type TwinConfig,
-  type TwinState,
-} from './twin.ts'
-
-// the pool minimum is configurable to allow testing with only a few phones
-export const twinConfig = (): TwinConfig => ({
-  ...TWIN_CONFIG_DEFAULT,
-  poolMin: Number(useRuntimeConfig().trapparty.twin.poolMin),
-})
+import { twinAssign, twinStateCreate, type TwinState } from './twin.ts'
 
 interface TwinStoreData {
   state: TwinState
@@ -49,12 +37,7 @@ export const twinStoreChange = <T>(change: (data: TwinStoreData) => T) => {
   const run = queue.then(async () => {
     const current = await load()
     const result = await change(current)
-    twinAssign({
-      config: twinConfig(),
-      idCreate: randomUUID,
-      now: Date.now(),
-      state: current.state,
-    })
+    twinAssign({ idCreate: randomUUID, now: Date.now(), state: current.state })
     await useStorage('fs').setItem(STORAGE_KEY, current)
     return result
   })

@@ -6,8 +6,6 @@ import type {
 } from '../../shared/types/twin.ts'
 
 export interface TwinConfig {
-  /** Nobody gets a twin before this many players are searching, so early birds cannot deduce each other. */
-  poolMin: number
   /** A searching player without any interaction for this long gets a new twin, keeping the old one findable. */
   inactiveAfterMs: number
   /** Open twins per player: the current one plus the backlog. */
@@ -32,6 +30,8 @@ export interface TwinPair {
   b: string
   symbol: string
   createdAt: number
+  /** What finding each other is worth: the number of possible twins when the pair was made, so an obvious match in a small crowd counts little. */
+  points: number
   matchedAt?: number
   closedAt?: number
   clues: (TwinClue & { by: string })[]
@@ -45,7 +45,6 @@ export interface TwinState {
 }
 
 export const TWIN_CONFIG_DEFAULT: TwinConfig = {
-  poolMin: 8,
   inactiveAfterMs: 5 * 60 * 1000,
   openMax: 3,
   initialAfterMs: 3 * 60 * 1000,
@@ -157,8 +156,6 @@ export const twinAssign = ({
   const active = Object.values(state.players).filter((p) =>
     twinIsActive(p, now, config),
   )
-  if (active.length < config.poolMin) return created
-
   const scans = new Set(state.scans)
 
   for (const player of shuffle(active, random)) {
@@ -198,6 +195,7 @@ export const twinAssign = ({
       symbol:
         symbols[Math.floor(random() * symbols.length)] ?? TWIN_SYMBOLS[0]!,
       createdAt: now,
+      points: active.length - 1,
       clues: [],
     }
 
@@ -275,6 +273,7 @@ export const twinMatchView = (
     at: pair.matchedAt ?? 0,
     attendanceId: partner?.attendanceId,
     name: partner?.name ?? '?',
+    points: pair.points,
     symbol: pair.symbol,
   }
 }
@@ -301,7 +300,7 @@ export const twinView = ({
     name: player?.name ?? '?',
     poolWaiting:
       Object.values(state.players).filter((p) => twinIsActive(p, now, config))
-        .length < config.poolMin,
+        .length < 2,
     searching: !!player?.searching,
     twins: mine
       .filter(twinIsOpen)
@@ -324,15 +323,24 @@ export const twinView = ({
 
 /** Lists only players with a match, as listing everyone would reveal who is playing. */
 export const twinLeaderboard = (state: TwinState): TwinLeaderboard => {
-  const counts = new Map<string, number>()
+  const totals = new Map<string, { points: number; twins: number }>()
   const matched = state.pairs.filter((p) => p.matchedAt)
   for (const pair of matched)
-    for (const id of [pair.a, pair.b]) counts.set(id, (counts.get(id) ?? 0) + 1)
+    for (const id of [pair.a, pair.b]) {
+      const total = totals.get(id) ?? { points: 0, twins: 0 }
+      totals.set(id, {
+        points: total.points + pair.points,
+        twins: total.twins + 1,
+      })
+    }
 
   return {
-    entries: [...counts]
-      .map(([id, twins]) => ({ name: state.players[id]?.name ?? '?', twins }))
-      .sort((x, y) => y.twins - x.twins)
+    entries: [...totals]
+      .map(([id, total]) => ({
+        name: state.players[id]?.name ?? '?',
+        ...total,
+      }))
+      .sort((x, y) => y.points - x.points)
       .slice(0, 10),
     matchesTotal: matched.length,
   }

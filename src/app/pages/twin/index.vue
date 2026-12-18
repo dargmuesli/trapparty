@@ -112,7 +112,13 @@
       <h2 class="text-2xl font-bold">{{ t('live') }}</h2>
       <p v-for="match in feed" :key="match.at + match.symbol" class="text-lg">
         {{ match.symbol }}
-        {{ t('foundEachOther', { a: match.names[0], b: match.names[1] }) }}
+        {{
+          t('foundEachOther', {
+            a: match.names[0],
+            b: match.names[1],
+            points: match.points,
+          })
+        }}
       </p>
     </section>
 
@@ -126,7 +132,9 @@
           class="flex justify-between rounded-xl bg-gray-800 px-4 py-2"
         >
           <span>{{ `${i + 1}. ${entry.name}` }}</span>
-          <span class="font-bold">{{ entry.twins }}</span>
+          <span class="font-bold">{{
+            t('points', { count: entry.points })
+          }}</span>
         </li>
       </ol>
     </section>
@@ -259,7 +267,8 @@ de:
   stop: Aufhören zu spielen
   history: Deine Twins
   live: Live
-  foundEachOther: '{a} & {b} haben sich gefunden'
+  foundEachOther: '{a} & {b} haben sich gefunden (+{points})'
+  points: '{count} Punkte'
   leaderboard: Bestenliste
   total: '{count} Twins heute Nacht gefunden'
 en:
@@ -283,7 +292,8 @@ en:
   stop: Stop playing
   history: Your twins
   live: Live
-  foundEachOther: '{a} & {b} found each other'
+  foundEachOther: '{a} & {b} found each other (+{points})'
+  points: '{count} points'
   leaderboard: Leaderboard
   total: '{count} twins found tonight'
 </i18n>

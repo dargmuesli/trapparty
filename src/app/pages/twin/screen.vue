@@ -14,7 +14,9 @@
             class="flex justify-between rounded-2xl bg-gray-800 px-6 py-3"
           >
             <span>{{ `${i + 1}. ${entry.name}` }}</span>
-            <span class="font-bold">{{ entry.twins }}</span>
+            <span class="font-bold">{{
+              t('points', { count: entry.points })
+            }}</span>
           </li>
         </ol>
       </section>
@@ -26,7 +28,13 @@
           class="mb-4 text-4xl"
         >
           {{ match.symbol }}
-          {{ t('foundEachOther', { a: match.names[0], b: match.names[1] }) }}
+          {{
+            t('foundEachOther', {
+              a: match.names[0],
+              b: match.names[1],
+              points: match.points,
+            })
+          }}
         </p>
       </section>
     </div>
@@ -47,11 +55,13 @@ de:
   total: '{count} Twins heute Nacht gefunden'
   leaderboard: Bestenliste
   live: Live
-  foundEachOther: '{a} & {b} haben sich gefunden'
+  foundEachOther: '{a} & {b} haben sich gefunden (+{points})'
+  points: '{count} Punkte'
 en:
   title: Trap Twin
   total: '{count} twins found tonight'
   leaderboard: Leaderboard
   live: Live
-  foundEachOther: '{a} & {b} found each other'
+  foundEachOther: '{a} & {b} found each other (+{points})'
+  points: '{count} points'
 </i18n>
