@@ -7,15 +7,17 @@
     <!-- not joined -->
     <template v-if="!store.twinToken">
       <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
-      <VioButtonColored
-        :aria-label="t('mine')"
-        class="px-6 py-8 text-2xl font-bold"
+      <button
+        class="rounded-xl bg-pink-500 px-6 py-8 text-2xl font-bold text-white shadow-lg transition hover:bg-pink-600 active:scale-95 disabled:opacity-50"
         :disabled="busy || !attendanceId"
+        type="button"
         @click="join"
       >
-        {{ t('mine') }}
-      </VioButtonColored>
-      <VioCardStateInfo>{{ t('invitationAlternative') }}</VioCardStateInfo>
+        {{ busy ? t('scanning') : t('mine') }}
+      </button>
+      <p class="text-gray-500 dark:text-gray-400">
+        {{ t('invitationAlternative') }}
+      </p>
     </template>
 
     <p v-else-if="busy" class="text-xl">{{ t('scanning') }}</p>
@@ -87,13 +89,9 @@
       <p v-else class="text-3xl font-bold">{{ t('self') }}</p>
     </template>
 
-    <VioButtonColored
-      :aria-label="t('back')"
-      :is-primary="false"
-      :to="backPath"
-    >
+    <VioLink class="self-center" :to="backPath">
       {{ t('back') }}
-    </VioButtonColored>
+    </VioLink>
   </div>
 </template>
 
@@ -122,6 +120,14 @@ const backPath = computed(() => pathFor(scan.value?.view))
 const vibetypeLink = (id: string) =>
   `${config.public.trapparty.vibetypeUrl}/attendance/view/${id}`
 
+const errorText = (e: unknown) => {
+  const code = (e as { statusCode?: number })?.statusCode ?? 0
+  if (code === 409) return t('claimed')
+  if (code === 404) return t('unknown')
+  if (code >= 500) return t('unavailable')
+  return t('failed')
+}
+
 const doScan = async () => {
   if (!attendanceId.value) return
   busy.value = true
@@ -144,7 +150,7 @@ const doScan = async () => {
   } catch (e) {
     if ((e as { statusCode?: number })?.statusCode === 401)
       store.twinTokenSet(undefined)
-    else error.value = t('failed')
+    else error.value = errorText(e)
   } finally {
     busy.value = false
   }
@@ -164,8 +170,7 @@ const join = async () => {
     store.twinTokenSet(res.token)
     await navigateTo(pathFor(res.view))
   } catch (e) {
-    const code = (e as { statusCode?: number })?.statusCode
-    error.value = code === 409 ? t('claimed') : t('failed')
+    error.value = errorText(e)
   } finally {
     busy.value = false
   }
@@ -212,6 +217,8 @@ de:
   back: Zurück zu Trap Twin
   claimed: Dieses Armband gehört schon jemand anderem. Frag bitte die Gastgeber.
   failed: Das hat nicht geklappt. Versuche es nochmal.
+  unavailable: Trap Twin erreicht vibetype gerade nicht. Sag bitte den Gastgebern Bescheid.
+  unknown: Dieses Armband gehört zu keinem Gast dieser Party. Frag bitte die Gastgeber.
 en:
   points: '+{count} points'
   title: Trap Twin
@@ -231,4 +238,6 @@ en:
   back: Back to Trap Twin
   claimed: This wristband already belongs to someone else. Please ask the hosts.
   failed: That did not work. Please try again.
+  unavailable: Trap Twin can't reach vibetype right now. Please tell the hosts.
+  unknown: This wristband doesn't belong to a guest of this party. Please ask the hosts.
 </i18n>
