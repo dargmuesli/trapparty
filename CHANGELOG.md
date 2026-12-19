@@ -1,3 +1,9 @@
+## [8.4.0](https://github.com/dargmuesli/trapparty/compare/8.3.0...8.4.0) (2026-12-19)
+
+### Features
+
+* **twin:** ask whether a tapped wristband is the guest's own ([#558](https://github.com/dargmuesli/trapparty/issues/558)) ([aac1897](https://github.com/dargmuesli/trapparty/commit/aac18972692f0f0c52a44c4c825e55a30e99e216))
+
 ## [8.3.0](https://github.com/dargmuesli/trapparty/compare/8.2.1...8.3.0) (2026-12-19)
 
 ### Features
