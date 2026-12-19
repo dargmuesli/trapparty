@@ -1,18 +1,16 @@
 <template>
-  <div
-    class="mx-auto flex min-h-screen max-w-md flex-col gap-6 bg-gray-950 p-4 text-center text-white"
-  >
+  <div class="mx-auto flex w-full max-w-md flex-col gap-6 text-center">
     <div>
-      <h1 class="text-4xl font-bold">{{ t('title') }}</h1>
-      <p v-if="view?.roundName" class="mt-1 text-xl opacity-80">
+      <h1>{{ t('title') }}</h1>
+      <p v-if="view?.roundName" class="text-xl">
         {{ view.roundName }}
       </p>
     </div>
 
     <!-- not joined -->
-    <div v-if="!store.twinToken" class="flex flex-col gap-4">
-      <p class="rounded-xl bg-gray-800 p-4 text-lg">{{ t('howToJoin') }}</p>
-    </div>
+    <VioCardStateInfo v-if="!store.twinToken">
+      {{ t('howToJoin') }}
+    </VioCardStateInfo>
 
     <template v-else-if="view">
       <p class="text-xl">{{ t('hello', { name: view.name }) }}</p>
@@ -20,105 +18,106 @@
       <!-- latest match celebration -->
       <div
         v-if="!view.searching && lastMatch"
-        class="flex flex-col items-center gap-2 rounded-3xl bg-purple-900 p-6"
+        class="flex flex-col items-center gap-2 rounded-lg bg-purple-800 p-6 text-white"
       >
         <p class="text-lg">{{ t('foundTwin') }}</p>
         <p class="text-8xl">{{ lastMatch.symbol }}</p>
         <p class="text-3xl font-bold">{{ lastMatch.name }}</p>
-        <a
+        <VioLink
           v-if="lastMatch.attendanceId"
-          class="mt-2 block w-full rounded-2xl bg-pink-500 px-6 py-4 text-xl font-bold"
-          :href="vibetypeLink(lastMatch.attendanceId)"
+          class="mt-2 block w-full rounded-md bg-pink-500 px-4 py-3 text-xl font-bold text-white"
+          :is-colored="false"
+          :to="vibetypeLink(lastMatch.attendanceId)"
         >
           {{ t('connect') }}
-        </a>
+        </VioLink>
       </div>
 
       <!-- no round -->
-      <p
-        v-if="view.gameId === undefined"
-        class="rounded-3xl bg-gray-800 p-6 text-xl"
-      >
+      <VioCardStateInfo v-if="view.gameId === undefined">
         {{ t('noRound') }}
-      </p>
+      </VioCardStateInfo>
 
       <!-- not searching -->
-      <button
+      <VioButtonColored
         v-else-if="!view.searching"
-        class="rounded-3xl bg-green-500 px-6 py-8 text-3xl font-bold text-black disabled:opacity-50"
+        :aria-label="lastMatch ? t('findNext') : t('find')"
+        class="px-6 py-8 text-3xl font-bold"
         :disabled="busy"
         @click="search(true)"
       >
         {{ lastMatch ? t('findNext') : t('find') }}
-      </button>
+      </VioButtonColored>
 
       <!-- searching -->
       <template v-else>
-        <p v-if="view.poolWaiting" class="rounded-3xl bg-gray-800 p-6 text-xl">
+        <VioCardStateInfo v-if="view.poolWaiting">
           {{ t('waiting') }}
-        </p>
+        </VioCardStateInfo>
         <template v-else>
           <p class="text-lg">{{ t('searching') }}</p>
-          <ul class="flex flex-col gap-3">
-            <li
-              v-for="(twin, i) in view.twins"
-              :key="twin.id"
-              class="rounded-2xl bg-gray-800 p-4 text-left"
-            >
-              <p class="text-2xl font-bold">
-                {{
-                  twin.initial
-                    ? t('twinInitial', { n: i + 1, initial: twin.initial })
-                    : t('twinSoon', { n: i + 1 })
-                }}
-              </p>
-              <p
-                v-for="clue in twin.clues"
-                :key="clue.name"
-                class="text-sm opacity-80"
-              >
-                {{
-                  clue.relation === 'earlier'
-                    ? t('earlier', { name: clue.name })
-                    : t('later', { name: clue.name })
-                }}
-              </p>
+          <ul class="flex list-none flex-col gap-3 p-0">
+            <li v-for="(twin, i) in view.twins" :key="twin.id">
+              <VioCard class="text-left">
+                <p class="text-2xl font-bold">
+                  {{
+                    twin.initial
+                      ? t('twinInitial', { n: i + 1, initial: twin.initial })
+                      : t('twinSoon', { n: i + 1 })
+                  }}
+                </p>
+                <p
+                  v-for="clue in twin.clues"
+                  :key="clue.name"
+                  class="text-sm text-gray-500 dark:text-gray-400"
+                >
+                  {{
+                    clue.relation === 'earlier'
+                      ? t('earlier', { name: clue.name })
+                      : t('later', { name: clue.name })
+                  }}
+                </p>
+              </VioCard>
             </li>
           </ul>
         </template>
-        <button
-          class="self-center rounded-xl px-4 py-3 text-sm underline opacity-70"
+        <VioButtonColored
+          :aria-label="t('stop')"
+          class="self-center"
           :disabled="busy"
+          :is-primary="false"
           @click="search(false)"
         >
           {{ t('stop') }}
-        </button>
+        </VioButtonColored>
       </template>
 
       <!-- history -->
       <section v-if="view.matches.length" class="flex flex-col gap-2">
-        <h2 class="text-2xl font-bold">{{ t('history') }}</h2>
-        <div
+        <h2>{{ t('history') }}</h2>
+        <VioCard
           v-for="match in [...view.matches].sort((a, b) => b.at - a.at)"
           :key="match.at"
-          class="flex items-center gap-3 rounded-2xl bg-gray-800 p-3 text-left"
         >
-          <span class="text-4xl">{{ match.symbol }}</span>
-          <span class="grow text-lg font-semibold">{{ match.name }}</span>
-          <a
-            v-if="match.attendanceId"
-            class="rounded-xl bg-pink-500 px-3 py-2 text-sm font-bold"
-            :href="vibetypeLink(match.attendanceId)"
-          >
-            {{ t('connectShort') }}
-          </a>
-        </div>
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-4xl">{{ match.symbol }}</span>
+            <span class="grow text-lg font-semibold">{{ match.name }}</span>
+            <VioLink
+              v-if="match.attendanceId"
+              class="rounded-md bg-pink-500 px-3 py-2 text-sm font-bold text-white"
+              :is-colored="false"
+              :to="vibetypeLink(match.attendanceId)"
+            >
+              {{ t('connectShort') }}
+            </VioLink>
+          </div>
+        </VioCard>
       </section>
     </template>
 
     <!-- live -->
     <section v-if="feed.length" class="flex flex-col gap-2">
-      <h2 class="text-2xl font-bold">{{ t('live') }}</h2>
+      <h2>{{ t('live') }}</h2>
       <p v-for="match in feed" :key="match.at + match.symbol" class="text-lg">
         {{ match.symbol }}
         {{
@@ -132,18 +131,16 @@
     </section>
 
     <section v-if="leaderboard" class="flex flex-col gap-2">
-      <h2 class="text-2xl font-bold">{{ t('leaderboard') }}</h2>
+      <h2>{{ t('leaderboard') }}</h2>
       <p>{{ t('total', { count: leaderboard.matchesTotal }) }}</p>
-      <ol class="flex flex-col gap-1 text-left">
-        <li
-          v-for="(entry, i) in leaderboard.entries.slice(0, 10)"
-          :key="i"
-          class="flex justify-between rounded-xl bg-gray-800 px-4 py-2"
-        >
-          <span>{{ `${i + 1}. ${entry.name}` }}</span>
-          <span class="font-bold">{{
-            t('points', { count: entry.points })
-          }}</span>
+      <ol class="flex list-none flex-col gap-1 p-0 text-left">
+        <li v-for="(entry, i) in leaderboard.entries.slice(0, 10)" :key="i">
+          <VioCard class="flex justify-between">
+            <span>{{ `${i + 1}. ${entry.name}` }}</span>
+            <span class="font-bold">{{
+              t('points', { count: entry.points })
+            }}</span>
+          </VioCard>
         </li>
       </ol>
     </section>

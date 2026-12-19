@@ -1,8 +1,6 @@
 <template>
-  <div
-    class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 bg-gray-950 p-4 text-white"
-  >
-    <h1 class="text-center text-4xl font-bold">{{ t('title') }}</h1>
+  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <h1 class="text-center">{{ t('title') }}</h1>
 
     <!-- token -->
     <form class="flex flex-col gap-2" @submit.prevent="tokenSave">
@@ -14,169 +12,197 @@
           id="twin-admin-token"
           v-model="tokenInput"
           autocomplete="off"
-          class="min-w-0 grow rounded-xl bg-gray-800 px-4 py-4 text-lg"
+          class="form-input min-w-0 grow px-4 py-2 text-lg"
           type="password"
         />
-        <button
-          class="rounded-xl bg-gray-700 px-6 py-4 text-lg font-bold disabled:opacity-50"
+        <VioButtonColored
+          :aria-label="t('tokenSave')"
           :disabled="!tokenInput"
           type="submit"
         >
           {{ t('tokenSave') }}
-        </button>
+        </VioButtonColored>
       </div>
     </form>
 
-    <p v-if="error" class="rounded-xl bg-red-900 p-4" role="alert">
-      {{ error }}
-    </p>
+    <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
 
     <template v-if="status">
-      <p class="text-center text-xl opacity-80">{{ status.event.name }}</p>
-
-      <!-- start next round -->
-      <button
-        class="rounded-3xl px-6 py-8 text-3xl font-bold disabled:opacity-50"
-        :class="armed === 'next' ? 'bg-red-600' : 'bg-green-500 text-black'"
-        :disabled="busy"
-        @click="confirmClick('next', () => act('next'))"
-      >
-        {{ armed === 'next' ? t('confirm') : t('next') }}
-      </button>
+      <p class="text-center text-xl">{{ status.event.name }}</p>
 
       <!-- rounds -->
       <section class="flex flex-col gap-3">
-        <h2 class="text-2xl font-bold">{{ t('rounds') }}</h2>
-        <p v-if="!status.games.length" class="rounded-xl bg-gray-800 p-4">
+        <h2>{{ t('rounds') }}</h2>
+        <VioCardStateInfo v-if="!status.games.length">
           {{ t('roundsNone') }}
-        </p>
-        <ul class="flex flex-col gap-3">
-          <li
-            v-for="game in status.games"
-            :key="game.id"
-            class="flex flex-col gap-3 rounded-2xl bg-gray-800 p-4"
-          >
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xl font-bold">{{ game.name }}</span>
-              <span
-                class="rounded-full px-3 py-1 text-sm font-bold"
-                :class="
-                  game.isActive
-                    ? 'bg-green-500 text-black'
-                    : 'bg-gray-600 text-white'
-                "
-              >
-                {{ game.isActive ? t('active') : t('inactive') }}
-              </span>
-            </div>
-            <dl class="grid grid-cols-4 gap-2 text-center">
-              <div>
-                <dt class="text-xs opacity-70">{{ t('players') }}</dt>
-                <dd class="text-2xl font-bold">{{ game.players }}</dd>
+        </VioCardStateInfo>
+        <ul class="flex list-none flex-col gap-3 p-0">
+          <li v-for="game in status.games" :key="game.id">
+            <VioCard class="flex flex-col gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xl font-bold">{{ game.name }}</span>
+                <span
+                  class="rounded-full px-3 py-1 text-sm font-bold"
+                  :class="
+                    game.isActive
+                      ? 'bg-green-600 text-white'
+                      : 'bg-gray-500 text-white'
+                  "
+                >
+                  {{ game.isActive ? t('active') : t('inactive') }}
+                </span>
               </div>
-              <div>
-                <dt class="text-xs opacity-70">{{ t('searching') }}</dt>
-                <dd class="text-2xl font-bold">{{ game.searching }}</dd>
+              <dl class="m-0 grid grid-cols-4 gap-2 text-center">
+                <div>
+                  <dt class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('players') }}
+                  </dt>
+                  <dd class="m-0 text-2xl font-bold">{{ game.players }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('searching') }}
+                  </dt>
+                  <dd class="m-0 text-2xl font-bold">{{ game.searching }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('openTwins') }}
+                  </dt>
+                  <dd class="m-0 text-2xl font-bold">{{ game.openTwins }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ t('matches') }}
+                  </dt>
+                  <dd class="m-0 text-2xl font-bold">{{ game.matches }}</dd>
+                </div>
+              </dl>
+              <div class="flex flex-wrap gap-2">
+                <VioButtonColored
+                  :aria-label="
+                    armed === `stop-${game.id}`
+                      ? t('confirm')
+                      : game.isActive
+                        ? t('stop')
+                        : t('start')
+                  "
+                  class="grow"
+                  :class="
+                    armed === `stop-${game.id}`
+                      ? 'border-red-400! bg-red-800! text-white! ring-4 ring-red-400'
+                      : game.isActive
+                        ? 'border-red-600! bg-red-600! text-white!'
+                        : ''
+                  "
+                  :disabled="busy"
+                  @click="
+                    game.isActive
+                      ? confirmClick(`stop-${game.id}`, () =>
+                          act('stop', game.id),
+                        )
+                      : act('start', game.id)
+                  "
+                >
+                  {{
+                    armed === `stop-${game.id}`
+                      ? t('confirm')
+                      : game.isActive
+                        ? t('stop')
+                        : t('start')
+                  }}
+                </VioButtonColored>
+                <VioButtonColored
+                  :aria-label="t('screen')"
+                  :is-primary="false"
+                  :to="localePath({ path: `/game/${game.id}/statistic` })"
+                >
+                  {{ t('screen') }}
+                </VioButtonColored>
+                <VioButtonColored
+                  :aria-label="t('player')"
+                  :is-primary="false"
+                  :to="localePath({ path: `/game/${game.id}` })"
+                >
+                  {{ t('player') }}
+                </VioButtonColored>
               </div>
-              <div>
-                <dt class="text-xs opacity-70">{{ t('openTwins') }}</dt>
-                <dd class="text-2xl font-bold">{{ game.openTwins }}</dd>
-              </div>
-              <div>
-                <dt class="text-xs opacity-70">{{ t('matches') }}</dt>
-                <dd class="text-2xl font-bold">{{ game.matches }}</dd>
-              </div>
-            </dl>
-            <div class="flex flex-wrap gap-2">
-              <button
-                class="grow rounded-xl px-4 py-4 text-lg font-bold disabled:opacity-50"
-                :class="
-                  armed === `stop-${game.id}`
-                    ? 'bg-red-800 ring-4 ring-red-400'
-                    : game.isActive
-                      ? 'bg-red-600'
-                      : 'bg-green-500 text-black'
-                "
-                :disabled="busy"
-                @click="
-                  game.isActive
-                    ? confirmClick(`stop-${game.id}`, () =>
-                        act('stop', game.id),
-                      )
-                    : act('start', game.id)
-                "
-              >
-                {{
-                  armed === `stop-${game.id}`
-                    ? t('confirm')
-                    : game.isActive
-                      ? t('stop')
-                      : t('start')
-                }}
-              </button>
-              <NuxtLink
-                class="rounded-xl bg-gray-700 px-4 py-4 text-center text-lg font-semibold"
-                :to="localePath({ path: `/game/${game.id}/statistic` })"
-              >
-                {{ t('screen') }}
-              </NuxtLink>
-              <NuxtLink
-                class="rounded-xl bg-gray-700 px-4 py-4 text-center text-lg font-semibold"
-                :to="localePath({ path: `/game/${game.id}` })"
-              >
-                {{ t('player') }}
-              </NuxtLink>
-            </div>
+            </VioCard>
           </li>
         </ul>
       </section>
 
-      <!-- unclaim -->
-      <section class="flex flex-col gap-3">
-        <h2 class="text-2xl font-bold">{{ t('unclaim') }}</h2>
-        <p class="opacity-80">{{ t('unclaimHint') }}</p>
-        <button
-          class="rounded-xl bg-purple-700 px-6 py-5 text-xl font-bold disabled:opacity-50"
-          :disabled="busy || nfcScanning"
-          @click="nfcUnclaim"
-        >
-          {{ nfcScanning ? t('nfcWaiting') : t('nfcTap') }}
-        </button>
-        <form class="flex gap-2" @submit.prevent="unclaimManual">
-          <input
-            v-model="attendanceInput"
-            :aria-label="t('attendanceId')"
-            autocomplete="off"
-            class="min-w-0 grow rounded-xl bg-gray-800 px-4 py-4 text-lg"
-            :placeholder="t('attendanceId')"
-            type="text"
-          />
-          <button
-            class="rounded-xl bg-gray-700 px-6 py-4 text-lg font-bold disabled:opacity-50"
-            :disabled="busy || !attendanceInput.trim()"
-            type="submit"
-          >
-            {{ t('unclaimAction') }}
-          </button>
-        </form>
-        <p v-if="unclaimed" class="rounded-xl bg-green-900 p-4">
-          {{ t('unclaimDone', { id: unclaimed }) }}
-        </p>
-      </section>
+      <!-- start next round -->
+      <VioButtonColored
+        :aria-label="armed === 'next' ? t('confirm') : t('next')"
+        class="px-6 py-8 text-3xl font-bold"
+        :class="
+          armed === 'next' ? 'border-red-600! bg-red-600! text-white!' : ''
+        "
+        :disabled="busy"
+        @click="confirmClick('next', () => act('next'))"
+      >
+        {{ armed === 'next' ? t('confirm') : t('next') }}
+      </VioButtonColored>
 
-      <!-- reset -->
-      <section class="flex flex-col gap-3">
-        <h2 class="text-2xl font-bold">{{ t('reset') }}</h2>
-        <p class="opacity-80">{{ t('resetHint') }}</p>
-        <button
-          class="rounded-xl px-6 py-5 text-xl font-bold disabled:opacity-50"
-          :class="armed === 'reset' ? 'bg-red-600' : 'bg-gray-700'"
-          :disabled="busy"
-          @click="confirmClick('reset', () => act('reset'))"
-        >
-          {{ armed === 'reset' ? t('confirm') : t('resetAction') }}
-        </button>
-      </section>
+      <!-- advanced -->
+      <details class="flex flex-col gap-6">
+        <summary class="cursor-pointer text-2xl font-bold">
+          {{ t('advanced') }}
+        </summary>
+
+        <!-- unclaim -->
+        <section class="mt-6 flex flex-col gap-3">
+          <h2>{{ t('unclaim') }}</h2>
+          <p>{{ t('unclaimHint') }}</p>
+          <VioButtonColored
+            :aria-label="nfcScanning ? t('nfcWaiting') : t('nfcTap')"
+            class="px-6 py-4 text-xl font-bold"
+            :disabled="busy || nfcScanning"
+            @click="nfcUnclaim"
+          >
+            {{ nfcScanning ? t('nfcWaiting') : t('nfcTap') }}
+          </VioButtonColored>
+          <form class="flex gap-2" @submit.prevent="unclaimManual">
+            <input
+              v-model="attendanceInput"
+              :aria-label="t('attendanceId')"
+              autocomplete="off"
+              class="form-input min-w-0 grow px-4 py-2 text-lg"
+              :placeholder="t('attendanceId')"
+              type="text"
+            />
+            <VioButtonColored
+              :aria-label="t('unclaimAction')"
+              :disabled="busy || !attendanceInput.trim()"
+              type="submit"
+            >
+              {{ t('unclaimAction') }}
+            </VioButtonColored>
+          </form>
+          <VioCardState v-if="unclaimed" background-color="bg-green-600">
+            {{ t('unclaimDone', { id: unclaimed }) }}
+          </VioCardState>
+        </section>
+
+        <!-- reset -->
+        <section class="flex flex-col gap-3">
+          <h2>{{ t('reset') }}</h2>
+          <p>{{ t('resetHint') }}</p>
+          <VioButtonColored
+            :aria-label="armed === 'reset' ? t('confirm') : t('resetAction')"
+            class="px-6 py-4 text-xl font-bold"
+            :class="
+              armed === 'reset' ? 'border-red-600! bg-red-600! text-white!' : ''
+            "
+            :disabled="busy"
+            :is-primary="armed === 'reset'"
+            @click="confirmClick('reset', () => act('reset'))"
+          >
+            {{ armed === 'reset' ? t('confirm') : t('resetAction') }}
+          </VioButtonColored>
+        </section>
+      </details>
     </template>
   </div>
 </template>
@@ -358,6 +384,7 @@ de:
   tokenWrong: Das Admin-Token ist falsch.
   failed: Das hat nicht geklappt. Versuche es nochmal.
   next: Nächste Runde starten
+  advanced: Erweitert
   rounds: Runden
   roundsNone: Noch keine Runden.
   active: Aktiv
@@ -392,6 +419,7 @@ en:
   tokenWrong: The admin token is wrong.
   failed: That did not work. Please try again.
   next: Start next round
+  advanced: Advanced
   rounds: Rounds
   roundsNone: No rounds yet.
   active: Active
