@@ -15,10 +15,17 @@ export const useStore = defineStore(
         : undefined,
     )
 
+    const twinToken = ref<string | undefined>()
+
+    const twinTokenSet = (token: string | undefined) =>
+      (twinToken.value = token)
+
     return {
       invitationCode,
       participationData,
       participationDataSet,
+      twinToken,
+      twinTokenSet,
     }
   },
   { persist: true },

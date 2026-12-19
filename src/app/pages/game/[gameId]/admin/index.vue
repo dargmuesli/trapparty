@@ -1,10 +1,13 @@
 <template>
-  <VioButtonColored :aria-label="t('nfcRead')" @click="nfcScan">
+  <TrGameTwinAdmin v-if="isTwin" :game-id="+route.params.gameId!" />
+  <VioButtonColored v-else :aria-label="t('nfcRead')" @click="nfcScan">
     {{ t('nfcRead') }}
   </VioButtonColored>
 </template>
 
 <script setup lang="ts">
+import { getGameItem } from '~~/gql/documents/fragments/gameItem'
+import { useGameByIdQuery } from '~~/gql/documents/queries/game/gameById'
 import { useGameRandomFactsRoundCreateMutation } from '~~/gql/documents/mutations/game/gameRandomFactsRoundCreate'
 
 definePageMeta({ robots: false })
@@ -15,7 +18,15 @@ const alertError = useAlertError()
 const gameRandomFactsRoundCreateMutation =
   useGameRandomFactsRoundCreateMutation()
 
+// queries
+const gameByIdQuery = await useGameByIdQuery({
+  gameId: +route.params.gameId!,
+})
+
 // data
+const isTwin = computed(
+  () => getGameItem(gameByIdQuery.data.value?.gameByRowId)?.type === 'twin',
+)
 const isNfcWritableErrorMessage = ref<string>()
 
 // methods

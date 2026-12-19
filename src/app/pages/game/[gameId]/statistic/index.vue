@@ -1,5 +1,6 @@
 <template>
-  <VioCardStateInfo v-if="!store.invitationCode">
+  <TrGameTwinScreen v-if="isTwin" :game-id="+route.params.gameId!" />
+  <VioCardStateInfo v-else-if="!store.invitationCode">
     {{ t('playerNone') }}
   </VioCardStateInfo>
   <div v-else-if="api.isFetching">
@@ -53,6 +54,7 @@ const api = computed(() =>
   }),
 )
 const game = computed(() => getGameItem(gameByIdQuery.data.value?.gameByRowId))
+const isTwin = computed(() => game.value?.type === 'twin')
 
 // data
 // const games = ref<GameItemFragment[]>()

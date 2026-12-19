@@ -782,11 +782,12 @@ export enum GameTeamScoreOrderBy {
   TeamIdDesc = 'TEAM_ID_DESC',
 }
 
-/** Available game types: estimation_numeric, random_facts, team_score. */
+/** Available game types: estimation_numeric, random_facts, team_score, twin. */
 export enum GameType {
   EstimationNumeric = 'estimation_numeric',
   RandomFacts = 'random_facts',
   TeamScore = 'team_score',
+  Twin = 'twin',
 }
 
 /** A key value store. */

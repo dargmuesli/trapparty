@@ -1,10 +1,12 @@
 <template>
   <VioLoader :api="api">
-    <div v-if="store.participationData?.role !== 'player'">
-      {{ t('playerNone') }}
-    </div>
-    <div v-else-if="!game">
+    <div v-if="!game">
       {{ t('gameNone') }}
+    </div>
+    <!-- Trap Twin has its own player session and states -->
+    <TrGameTwin v-else-if="isTwin" :game-id="game.id" />
+    <div v-else-if="store.participationData?.role !== 'player'">
+      {{ t('playerNone') }}
     </div>
     <div v-else-if="!game.isActive">
       {{ t('gameActiveNone') }}
@@ -74,6 +76,7 @@ const api = computed(() =>
   }),
 )
 const game = computed(() => getGameItem(gameByIdQuery.data.value?.gameByRowId))
+const isTwin = computed(() => game.value?.type === 'twin')
 
 // data
 // questionerName: 'Jonas Thelemann',
