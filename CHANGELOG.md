@@ -1,3 +1,9 @@
+## [8.3.0](https://github.com/dargmuesli/trapparty/compare/8.2.1...8.3.0) (2026-12-19)
+
+### Features
+
+* **twin:** redesign the game screens ([#557](https://github.com/dargmuesli/trapparty/issues/557)) ([8b70e5e](https://github.com/dargmuesli/trapparty/commit/8b70e5e643403f019d2da415e79e935c8bca539c))
+
 ## [8.2.1](https://github.com/dargmuesli/trapparty/compare/8.2.0...8.2.1) (2026-12-19)
 
 ### Bug Fixes
