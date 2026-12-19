@@ -1,14 +1,49 @@
 <template>
-  <div
-    class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 text-center"
-  >
-    <h1>{{ t('title') }}</h1>
-    <p v-if="loading" class="text-xl">{{ t('loading') }}</p>
+  <div class="mx-auto flex w-full max-w-md flex-1 flex-col gap-7">
+    <h1 class="m-0 text-[34px] leading-[1.1] font-extrabold tracking-tight">
+      {{ t('title') }}
+    </h1>
+    <p v-if="loading" class="m-0 text-center text-xl">{{ t('loading') }}</p>
     <template v-else>
-      <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
-      <VioCardStateInfo>
+      <TrTwinAlert v-if="error">{{ error }}</TrTwinAlert>
+      <TrTwinState
+        dashed
+        :title="store.twinToken ? t('noRoundTitle') : t('howToJoinTitle')"
+      >
+        <template #icon>
+          <svg
+            v-if="store.twinToken"
+            aria-hidden="true"
+            class="size-13"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+            viewBox="0 0 24 24"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <svg
+            v-else
+            aria-hidden="true"
+            class="size-13"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+            viewBox="0 0 24 24"
+          >
+            <rect height="18" rx="5" width="10" x="7" y="3" />
+            <path d="M12 8v3" />
+            <path d="M3.5 9a6 6 0 0 0 0 6" />
+            <path d="M20.5 9a6 6 0 0 1 0 6" />
+          </svg>
+        </template>
         {{ store.twinToken ? t('noRound') : t('howToJoin') }}
-      </VioCardStateInfo>
+      </TrTwinState>
     </template>
   </div>
 </template>
@@ -70,15 +105,19 @@ useHeadDefault({ title })
 de:
   title: Trap Twin
   loading: Du wirst weitergeleitet …
+  howToJoinTitle: Mitspielen
   howToJoin: Tippe dein eigenes Armband an oder öffne deinen Einladungslink, um mitzuspielen.
-  noRound: Gerade läuft keine Runde. Diese Seite zeigt dein Spiel, sobald eine startet. Tippe dazu erneut dein Armband an oder lade die Seite neu.
+  noRoundTitle: Noch keine Runde
+  noRound: Lass diese Seite offen. Dein Spiel erscheint hier, sobald die Gastgeber eine Runde starten.
   claimed: Dieses Armband gehört schon jemand anderem. Frag bitte die Gastgeber.
   failed: Anmeldung fehlgeschlagen. Öffne deinen Einladungslink oder tippe dein Armband an.
 en:
   title: Trap Twin
   loading: Redirecting you …
+  howToJoinTitle: Join the game
   howToJoin: Tap your own wristband or open your invitation link to play.
-  noRound: No round is running right now. This page shows your game as soon as one starts. Tap your wristband again or reload the page.
+  noRoundTitle: No round yet
+  noRound: Keep this page open. Your game shows up here as soon as the hosts start a round.
   claimed: This wristband already belongs to someone else. Please ask the hosts.
   failed: Sign-in failed. Open your invitation link or tap your wristband.
 </i18n>
