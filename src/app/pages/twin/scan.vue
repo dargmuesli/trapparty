@@ -11,34 +11,74 @@
     <template v-if="!store.twinToken">
       <TrTwinState :title="t('claimTitle')">
         <template #icon>
+          <TrTwinIconWristband class="size-16" />
+        </template>
+        <span class="text-lg text-gray-900 dark:text-white">
+          {{ t('claimQuestion') }}
+        </span>
+      </TrTwinState>
+      <TrTwinAlert v-if="error">{{ error }}</TrTwinAlert>
+      <!-- equal answers, so guests read the question instead of tapping the first button they see -->
+      <section v-if="!isNotMine" class="grid grid-cols-2 gap-3">
+        <button
+          class="flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-[14px] border border-gray-300 p-3 font-bold transition active:scale-[0.98] disabled:opacity-50 dark:border-neutral-600"
+          :disabled="busy"
+          type="button"
+          @click="isNotMine = true"
+        >
           <svg
             aria-hidden="true"
-            class="size-14"
+            class="size-5.5"
             fill="none"
             stroke="currentColor"
             stroke-linecap="round"
             stroke-linejoin="round"
-            stroke-width="1.5"
+            stroke-width="2.25"
             viewBox="0 0 24 24"
           >
-            <rect height="18" rx="5" width="10" x="7" y="3" />
-            <path d="M12 8v3" />
-            <path d="M3.5 9a6 6 0 0 0 0 6" />
-            <path d="M20.5 9a6 6 0 0 1 0 6" />
+            <path d="M6 6l12 12" />
+            <path d="M18 6 6 18" />
           </svg>
-        </template>
-        {{ t('claimText') }}
-      </TrTwinState>
-      <TrTwinAlert v-if="error">{{ error }}</TrTwinAlert>
-      <section class="flex flex-col gap-4">
-        <TrTwinButton :disabled="busy || !attendanceId" @click="join">
-          {{ busy ? t('scanning') : t('mine') }}
-        </TrTwinButton>
-        <p
-          class="m-0 text-center text-[15px] text-gray-600 dark:text-neutral-400"
+          {{ t('answerNo') }}
+        </button>
+        <button
+          class="flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-[14px] border border-gray-300 p-3 font-bold transition active:scale-[0.98] disabled:opacity-50 dark:border-neutral-600"
+          :disabled="busy || !attendanceId"
+          type="button"
+          @click="join"
         >
-          {{ t('invitationAlternative') }}
+          <svg
+            aria-hidden="true"
+            class="size-5.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.25"
+            viewBox="0 0 24 24"
+          >
+            <path d="m5 12.5 4.5 4.5L19 7.5" />
+          </svg>
+          {{ busy ? t('scanning') : t('answerYes') }}
+        </button>
+      </section>
+      <section
+        v-else
+        class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-gray-100 p-4.5 dark:border-[#2e2e2e] dark:bg-[#1f1f1f]"
+      >
+        <p class="m-0 text-[17px] font-bold">{{ t('notMineTitle') }}</p>
+        <p
+          class="m-0 text-[15px] leading-normal text-gray-700 dark:text-neutral-300"
+        >
+          {{ t('notMineText') }}
         </p>
+        <button
+          class="h-11 self-start text-[15px] text-gray-600 underline underline-offset-3 dark:text-neutral-400"
+          type="button"
+          @click="isNotMine = false"
+        >
+          {{ t('notMineUndo') }}
+        </button>
       </section>
     </template>
 
@@ -234,6 +274,7 @@ const attendanceId = computed(() =>
     : undefined,
 )
 const busy = ref(false)
+const isNotMine = ref(false)
 const error = ref('')
 const scan = ref<TwinScanResult>()
 
@@ -338,9 +379,12 @@ de:
   points: '+{count} Punkte'
   title: Trap Twin
   claimTitle: Du hast ein Armband angetippt
-  claimText: Wenn es dein eigenes ist, beanspruche es, um mitzuspielen.
-  mine: Mein Armband beanspruchen
-  invitationAlternative: Nicht deins? Öffne stattdessen den Link aus deiner Einladung.
+  claimQuestion: Trägst du dieses Armband?
+  answerNo: Nein, von jemand anderem
+  answerYes: Ja, beanspruchen
+  notMineTitle: Spiel mit deinem eigenen Armband mit
+  notMineText: Tippe das Armband an, das du trägst, oder öffne den Link aus deiner Einladung. Sobald du mitspielst, prüft das Antippen anderer Armbänder, ob sie dein Twin sind.
+  notMineUndo: Es ist doch meins
   scanning: Armband wird geprüft …
   match: Ihr seid Twins!
   connect: '{name} auf vibetype als Freund hinzufügen'
@@ -362,9 +406,12 @@ en:
   points: '+{count} points'
   title: Trap Twin
   claimTitle: You just tapped a wristband
-  claimText: If it's the one you're wearing, claim it to join the game.
-  mine: Claim my wristband
-  invitationAlternative: Not yours? Open your invitation link instead.
+  claimQuestion: Is it the one you're wearing?
+  answerNo: No, someone else's
+  answerYes: Yes, claim it
+  notMineTitle: Join with your own wristband
+  notMineText: Tap the wristband you're wearing with your phone, or open the link from your invitation. Once you play, tapping other guests' wristbands checks whether they're your twin.
+  notMineUndo: It's mine after all
   scanning: Checking wristband …
   match: You're twins!
   connect: Add {name} as a friend on vibetype
