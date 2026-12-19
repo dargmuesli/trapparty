@@ -244,8 +244,8 @@ de:
   howToJoin: Öffne deinen Einladungslink oder tippe dein eigenes Armband an und wähle „Das ist mein Armband“.
   hello: 'Hi {name}!'
   foundTwin: Du hast deinen Twin gefunden!
-  connect: Auf vibetype verbinden
-  connectShort: vibetype
+  connect: Als Freund auf vibetype hinzufügen
+  connectShort: Befreunden
   find: Finde meinen Twin
   findNext: Nächsten Twin finden
   waiting: Wir warten auf weitere Mitspieler. Es geht gleich los!
@@ -267,8 +267,8 @@ en:
   howToJoin: Open your invitation link, or tap your own wristband and choose "This is my wristband".
   hello: 'Hi {name}!'
   foundTwin: You found your twin!
-  connect: Connect on vibetype
-  connectShort: vibetype
+  connect: Add as friend on vibetype
+  connectShort: Add friend
   find: Find my twin
   findNext: Find next twin
   waiting: Waiting for more players. We start soon!
