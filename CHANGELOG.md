@@ -1,3 +1,10 @@
+## [8.1.1](https://github.com/dargmuesli/trapparty/compare/8.1.0...8.1.1) (2026-12-19)
+
+### Bug Fixes
+
+* **event:** add 2026 pages ([#552](https://github.com/dargmuesli/trapparty/issues/552)) ([a16f853](https://github.com/dargmuesli/trapparty/commit/a16f8535d3aecb7c970de629326a6203fba9d009))
+* **game:** fit trap twin into the site design ([#553](https://github.com/dargmuesli/trapparty/issues/553)) ([59311fc](https://github.com/dargmuesli/trapparty/commit/59311fc516af53a311f837a0fd4e43a27c6a4bf1))
+
 ## [8.1.0](https://github.com/dargmuesli/trapparty/compare/8.0.0...8.1.0) (2026-12-19)
 
 ### Features
