@@ -36,11 +36,12 @@
 
       <!-- start next round -->
       <button
-        class="rounded-3xl bg-green-500 px-6 py-8 text-3xl font-bold text-black disabled:opacity-50"
+        class="rounded-3xl px-6 py-8 text-3xl font-bold disabled:opacity-50"
+        :class="armed === 'next' ? 'bg-red-600' : 'bg-green-500 text-black'"
         :disabled="busy"
-        @click="act('next')"
+        @click="confirmClick('next', () => act('next'))"
       >
-        {{ t('next') }}
+        {{ armed === 'next' ? t('confirm') : t('next') }}
       </button>
 
       <!-- rounds -->
@@ -90,12 +91,28 @@
               <button
                 class="grow rounded-xl px-4 py-4 text-lg font-bold disabled:opacity-50"
                 :class="
-                  game.isActive ? 'bg-red-600' : 'bg-green-500 text-black'
+                  armed === `stop-${game.id}`
+                    ? 'bg-red-800 ring-4 ring-red-400'
+                    : game.isActive
+                      ? 'bg-red-600'
+                      : 'bg-green-500 text-black'
                 "
                 :disabled="busy"
-                @click="act(game.isActive ? 'stop' : 'start', game.id)"
+                @click="
+                  game.isActive
+                    ? confirmClick(`stop-${game.id}`, () =>
+                        act('stop', game.id),
+                      )
+                    : act('start', game.id)
+                "
               >
-                {{ game.isActive ? t('stop') : t('start') }}
+                {{
+                  armed === `stop-${game.id}`
+                    ? t('confirm')
+                    : game.isActive
+                      ? t('stop')
+                      : t('start')
+                }}
               </button>
               <NuxtLink
                 class="rounded-xl bg-gray-700 px-4 py-4 text-center text-lg font-semibold"
@@ -153,11 +170,11 @@
         <p class="opacity-80">{{ t('resetHint') }}</p>
         <button
           class="rounded-xl px-6 py-5 text-xl font-bold disabled:opacity-50"
-          :class="resetArmed ? 'bg-red-600' : 'bg-gray-700'"
+          :class="armed === 'reset' ? 'bg-red-600' : 'bg-gray-700'"
           :disabled="busy"
-          @click="resetClick"
+          @click="confirmClick('reset', () => act('reset'))"
         >
-          {{ resetArmed ? t('resetConfirm') : t('resetAction') }}
+          {{ armed === 'reset' ? t('confirm') : t('resetAction') }}
         </button>
       </section>
     </template>
@@ -182,8 +199,8 @@ const busy = ref(false)
 const attendanceInput = ref('')
 const unclaimed = ref('')
 const nfcScanning = ref(false)
-const resetArmed = ref(false)
-let resetTimer: ReturnType<typeof setTimeout> | undefined
+const armed = ref<string>()
+let armedTimer: ReturnType<typeof setTimeout> | undefined
 let refreshTimer: ReturnType<typeof setInterval> | undefined
 let nfcAbort: AbortController | undefined
 
@@ -298,15 +315,16 @@ const nfcUnclaim = async () => {
   }
 }
 
-const resetClick = async () => {
-  if (!resetArmed.value) {
-    resetArmed.value = true
-    resetTimer = setTimeout(() => (resetArmed.value = false), 5000)
+// a disruptive action runs only on a second tap within five seconds, as a misclick would hit every player
+const confirmClick = async (key: string, run: () => Promise<unknown>) => {
+  clearTimeout(armedTimer)
+  if (armed.value !== key) {
+    armed.value = key
+    armedTimer = setTimeout(() => (armed.value = undefined), 5000)
     return
   }
-  clearTimeout(resetTimer)
-  resetArmed.value = false
-  await act('reset')
+  armed.value = undefined
+  await run()
 }
 
 onMounted(() => {
@@ -325,7 +343,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearInterval(refreshTimer)
-  clearTimeout(resetTimer)
+  clearTimeout(armedTimer)
   nfcAbort?.abort()
 })
 
@@ -366,7 +384,7 @@ de:
   reset: Zurücksetzen
   resetHint: Löscht alle Trap-Twin-Daten dieses Events (Sitzungen, Zuordnungen, Rundenstände). Die Runden bleiben bestehen.
   resetAction: Alles zurücksetzen
-  resetConfirm: Nochmal tippen zum Bestätigen
+  confirm: Nochmal tippen zum Bestätigen
 en:
   title: Trap Twin admin
   token: Admin token
@@ -400,5 +418,5 @@ en:
   reset: Reset
   resetHint: Deletes all Trap Twin data of this event (sessions, claims, round states). The rounds stay.
   resetAction: Reset everything
-  resetConfirm: Tap again to confirm
+  confirm: Tap again to confirm
 </i18n>
