@@ -1,10 +1,20 @@
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
-    <h1 class="text-center">{{ t('title') }}</h1>
+  <div class="mx-auto flex w-full max-w-md flex-col gap-7">
+    <section class="flex flex-col gap-1.5">
+      <h1 class="m-0 text-[34px] leading-[1.1] font-extrabold tracking-tight">
+        {{ t('title') }}
+      </h1>
+      <p
+        v-if="status"
+        class="m-0 text-[17px] text-gray-600 dark:text-neutral-400"
+      >
+        {{ status.event.name }}
+      </p>
+    </section>
 
     <!-- token -->
     <form class="flex flex-col gap-2" @submit.prevent="tokenSave">
-      <label class="text-lg font-semibold" for="twin-admin-token">
+      <label class="text-[15px] font-semibold" for="twin-admin-token">
         {{ t('token') }}
       </label>
       <div class="flex gap-2">
@@ -12,196 +22,189 @@
           id="twin-admin-token"
           v-model="tokenInput"
           autocomplete="off"
-          class="form-input min-w-0 grow px-4 py-2 text-lg"
+          class="form-input h-12 min-w-0 grow rounded-[10px] border border-gray-300 bg-white px-3.5 text-base dark:border-neutral-600 dark:bg-[#0f0f0f]"
           type="password"
         />
-        <VioButtonColored
-          :aria-label="t('tokenSave')"
+        <TrTwinButton
           :disabled="!tokenInput"
+          inline
           type="submit"
+          variant="secondary"
         >
           {{ t('tokenSave') }}
-        </VioButtonColored>
+        </TrTwinButton>
       </div>
     </form>
 
-    <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
+    <TrTwinAlert v-if="error">{{ error }}</TrTwinAlert>
 
     <template v-if="status">
-      <p class="text-center text-xl">{{ status.event.name }}</p>
-
       <!-- rounds -->
       <section class="flex flex-col gap-3">
-        <h2>{{ t('rounds') }}</h2>
-        <VioCardStateInfo v-if="!status.games.length">
+        <TrTwinHeading>{{ t('rounds') }}</TrTwinHeading>
+        <p
+          v-if="!status.games.length"
+          class="m-0 text-[15px] text-gray-600 dark:text-neutral-400"
+        >
           {{ t('roundsNone') }}
-        </VioCardStateInfo>
-        <ul class="flex list-none flex-col gap-3 p-0">
-          <li v-for="game in status.games" :key="game.id">
-            <VioCard class="flex flex-col gap-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xl font-bold">{{ game.name }}</span>
-                <span
-                  class="rounded-full px-3 py-1 text-sm font-bold"
-                  :class="
-                    game.isActive
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-500 text-white'
-                  "
-                >
-                  {{ game.isActive ? t('active') : t('inactive') }}
-                </span>
+        </p>
+        <ul class="m-0 flex list-none flex-col gap-3 p-0">
+          <li
+            v-for="game in status.games"
+            :key="game.id"
+            class="flex flex-col gap-4 rounded-2xl border border-gray-200 bg-gray-100 p-4 dark:border-[#2e2e2e] dark:bg-[#1f1f1f]"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="m-0 text-xl font-bold">{{ game.name }}</h3>
+              <span
+                class="rounded-full px-2.5 py-1 text-[13px] font-bold"
+                :class="
+                  game.isActive
+                    ? 'bg-[#d4f73a] text-[#161616]'
+                    : 'bg-gray-200 text-gray-800 dark:bg-[#333] dark:text-neutral-300'
+                "
+              >
+                {{ game.isActive ? t('active') : t('inactive') }}
+              </span>
+            </div>
+            <dl class="m-0 grid grid-cols-4 gap-2 text-center">
+              <div v-for="stat in statsOf(game)" :key="stat.label">
+                <dt class="text-xs text-gray-600 dark:text-neutral-400">
+                  {{ stat.label }}
+                </dt>
+                <dd class="m-0 text-[22px] font-extrabold">{{ stat.value }}</dd>
               </div>
-              <dl class="m-0 grid grid-cols-4 gap-2 text-center">
-                <div>
-                  <dt class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ t('players') }}
-                  </dt>
-                  <dd class="m-0 text-2xl font-bold">{{ game.players }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ t('searching') }}
-                  </dt>
-                  <dd class="m-0 text-2xl font-bold">{{ game.searching }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ t('openTwins') }}
-                  </dt>
-                  <dd class="m-0 text-2xl font-bold">{{ game.openTwins }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ t('matches') }}
-                  </dt>
-                  <dd class="m-0 text-2xl font-bold">{{ game.matches }}</dd>
-                </div>
-              </dl>
-              <div class="flex flex-wrap gap-2">
-                <VioButtonColored
-                  :aria-label="
-                    armed === `stop-${game.id}`
-                      ? t('confirm')
-                      : game.isActive
-                        ? t('stop')
-                        : t('start')
-                  "
-                  class="grow"
-                  :class="
-                    armed === `stop-${game.id}`
-                      ? 'border-red-400! bg-red-800! text-white! ring-4 ring-red-400'
-                      : game.isActive
-                        ? 'border-red-600! bg-red-600! text-white!'
-                        : ''
-                  "
-                  :disabled="busy"
-                  @click="
-                    game.isActive
-                      ? confirmClick(`stop-${game.id}`, () =>
-                          act('stop', game.id),
-                        )
-                      : act('start', game.id)
-                  "
-                >
-                  {{
-                    armed === `stop-${game.id}`
-                      ? t('confirm')
-                      : game.isActive
-                        ? t('stop')
-                        : t('start')
-                  }}
-                </VioButtonColored>
-                <VioButtonColored
-                  :aria-label="t('screen')"
-                  :is-primary="false"
+            </dl>
+            <div class="flex flex-col gap-2">
+              <TrTwinButton
+                v-if="game.isActive"
+                class="ring-red-400"
+                :class="armed === `stop-${game.id}` ? 'ring-4' : ''"
+                danger
+                :disabled="busy"
+                variant="secondary"
+                @click="
+                  confirmClick(`stop-${game.id}`, () => act('stop', game.id))
+                "
+              >
+                {{ armed === `stop-${game.id}` ? t('confirm') : t('stop') }}
+              </TrTwinButton>
+              <TrTwinButton
+                v-else
+                :disabled="busy"
+                @click="act('start', game.id)"
+              >
+                {{ t('start') }}
+              </TrTwinButton>
+              <div class="flex gap-2">
+                <TrTwinButton
                   :to="localePath({ path: `/game/${game.id}/statistic` })"
+                  variant="secondary"
                 >
                   {{ t('screen') }}
-                </VioButtonColored>
-                <VioButtonColored
-                  :aria-label="t('player')"
-                  :is-primary="false"
+                </TrTwinButton>
+                <TrTwinButton
                   :to="localePath({ path: `/game/${game.id}` })"
+                  variant="secondary"
                 >
                   {{ t('player') }}
-                </VioButtonColored>
+                </TrTwinButton>
               </div>
-            </VioCard>
+            </div>
           </li>
         </ul>
       </section>
 
-      <!-- start next round -->
-      <VioButtonColored
-        :aria-label="armed === 'next' ? t('confirm') : t('next')"
-        class="px-6 py-8 text-3xl font-bold"
-        :class="
-          armed === 'next' ? 'border-red-600! bg-red-600! text-white!' : ''
-        "
-        :disabled="busy"
-        @click="confirmClick('next', () => act('next'))"
-      >
-        {{ armed === 'next' ? t('confirm') : t('next') }}
-      </VioButtonColored>
-
       <!-- advanced -->
-      <details class="flex flex-col gap-6">
-        <summary class="cursor-pointer text-2xl font-bold">
+      <details class="border-t border-gray-200 pt-4 dark:border-[#2e2e2e]">
+        <summary
+          class="flex min-h-11 cursor-pointer items-center text-[17px] font-bold"
+        >
           {{ t('advanced') }}
         </summary>
 
-        <!-- unclaim -->
-        <section class="mt-6 flex flex-col gap-3">
-          <h2>{{ t('unclaim') }}</h2>
-          <p>{{ t('unclaimHint') }}</p>
-          <VioButtonColored
-            :aria-label="nfcScanning ? t('nfcWaiting') : t('nfcTap')"
-            class="px-6 py-4 text-xl font-bold"
-            :disabled="busy || nfcScanning"
-            @click="nfcUnclaim"
-          >
-            {{ nfcScanning ? t('nfcWaiting') : t('nfcTap') }}
-          </VioButtonColored>
-          <form class="flex gap-2" @submit.prevent="unclaimManual">
-            <input
-              v-model="attendanceInput"
-              :aria-label="t('attendanceId')"
-              autocomplete="off"
-              class="form-input min-w-0 grow px-4 py-2 text-lg"
-              :placeholder="t('attendanceId')"
-              type="text"
-            />
-            <VioButtonColored
-              :aria-label="t('unclaimAction')"
-              :disabled="busy || !attendanceInput.trim()"
-              type="submit"
+        <div class="mt-2 flex flex-col gap-7">
+          <!-- start next round -->
+          <section class="flex flex-col gap-2.5">
+            <p
+              class="m-0 text-[15px] leading-snug text-gray-600 dark:text-neutral-400"
             >
-              {{ t('unclaimAction') }}
-            </VioButtonColored>
-          </form>
-          <VioCardState v-if="unclaimed" background-color="bg-green-600">
-            {{ t('unclaimDone', { id: unclaimed }) }}
-          </VioCardState>
-        </section>
+              {{ t('nextHint') }}
+            </p>
+            <TrTwinButton
+              class="ring-red-400"
+              :class="armed === 'next' ? 'ring-4' : ''"
+              :danger="armed === 'next'"
+              :disabled="busy"
+              variant="secondary"
+              @click="confirmClick('next', () => act('next'))"
+            >
+              {{ armed === 'next' ? t('confirm') : t('next') }}
+            </TrTwinButton>
+          </section>
 
-        <!-- reset -->
-        <section class="flex flex-col gap-3">
-          <h2>{{ t('reset') }}</h2>
-          <p>{{ t('resetHint') }}</p>
-          <VioButtonColored
-            :aria-label="armed === 'reset' ? t('confirm') : t('resetAction')"
-            class="px-6 py-4 text-xl font-bold"
-            :class="
-              armed === 'reset' ? 'border-red-600! bg-red-600! text-white!' : ''
-            "
-            :disabled="busy"
-            :is-primary="armed === 'reset'"
-            @click="confirmClick('reset', () => act('reset'))"
-          >
-            {{ armed === 'reset' ? t('confirm') : t('resetAction') }}
-          </VioButtonColored>
-        </section>
+          <!-- unclaim -->
+          <section class="flex flex-col gap-3">
+            <TrTwinHeading>{{ t('unclaim') }}</TrTwinHeading>
+            <p
+              class="m-0 text-[15px] leading-snug text-gray-600 dark:text-neutral-400"
+            >
+              {{ t('unclaimHint') }}
+            </p>
+            <TrTwinButton
+              :disabled="busy || nfcScanning"
+              variant="secondary"
+              @click="nfcUnclaim"
+            >
+              {{ nfcScanning ? t('nfcWaiting') : t('nfcTap') }}
+            </TrTwinButton>
+            <form class="flex gap-2" @submit.prevent="unclaimManual">
+              <input
+                v-model="attendanceInput"
+                :aria-label="t('attendanceId')"
+                autocomplete="off"
+                class="form-input h-12 min-w-0 grow rounded-[10px] border border-gray-300 bg-white px-3.5 text-base dark:border-neutral-600 dark:bg-[#0f0f0f]"
+                :placeholder="t('attendanceId')"
+                type="text"
+              />
+              <TrTwinButton
+                :disabled="busy || !attendanceInput.trim()"
+                inline
+                type="submit"
+                variant="secondary"
+              >
+                {{ t('unclaimAction') }}
+              </TrTwinButton>
+            </form>
+            <p
+              v-if="unclaimed"
+              class="m-0 rounded-xl bg-green-100 px-4 py-3 text-[15px] text-green-900 dark:bg-green-950 dark:text-green-200"
+              role="status"
+            >
+              {{ t('unclaimDone', { id: unclaimed }) }}
+            </p>
+          </section>
+
+          <!-- reset -->
+          <section class="flex flex-col gap-3">
+            <TrTwinHeading>{{ t('reset') }}</TrTwinHeading>
+            <p
+              class="m-0 text-[15px] leading-snug text-gray-600 dark:text-neutral-400"
+            >
+              {{ t('resetHint') }}
+            </p>
+            <TrTwinButton
+              class="ring-red-400"
+              :class="armed === 'reset' ? 'ring-4' : ''"
+              danger
+              :disabled="busy"
+              variant="secondary"
+              @click="confirmClick('reset', () => act('reset'))"
+            >
+              {{ armed === 'reset' ? t('confirm') : t('resetAction') }}
+            </TrTwinButton>
+          </section>
+        </div>
       </details>
     </template>
   </div>
@@ -212,6 +215,13 @@ const { gameId } = defineProps<{ gameId: number }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+
+const statsOf = (game: TwinAdminGame) => [
+  { label: t('players'), value: game.players },
+  { label: t('searching'), value: game.searching },
+  { label: t('openTwins'), value: game.openTwins },
+  { label: t('matches'), value: game.matches },
+]
 
 const tokenKey = 'trapparty-twin-admin-token'
 
@@ -378,12 +388,13 @@ useHeadDefault({ title: t('title') })
 
 <i18n lang="yaml">
 de:
-  title: Trap Twin Admin
+  title: Trap Twin Gastgeber
   token: Admin-Token
   tokenSave: Speichern
   tokenWrong: Das Admin-Token ist falsch.
   failed: Das hat nicht geklappt. Versuche es nochmal.
   next: Nächste Runde starten
+  nextHint: Beendet die laufende Runde und startet eine neue mit frischen Twins.
   advanced: Erweitert
   rounds: Runden
   roundsNone: Noch keine Runden.
@@ -413,12 +424,13 @@ de:
   resetAction: Alles zurücksetzen
   confirm: Nochmal tippen zum Bestätigen
 en:
-  title: Trap Twin admin
+  title: Trap Twin hosts
   token: Admin token
   tokenSave: Save
   tokenWrong: The admin token is wrong.
   failed: That did not work. Please try again.
   next: Start next round
+  nextHint: Ends the running round and starts a new one with fresh twins.
   advanced: Advanced
   rounds: Rounds
   roundsNone: No rounds yet.

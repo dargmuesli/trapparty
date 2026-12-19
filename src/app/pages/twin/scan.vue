@@ -1,97 +1,223 @@
 <template>
-  <div
-    class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 text-center"
-  >
-    <h1>{{ t('title') }}</h1>
+  <div class="mx-auto flex w-full max-w-md flex-1 flex-col gap-7">
+    <h1
+      v-if="!isResult"
+      class="m-0 text-[34px] leading-[1.1] font-extrabold tracking-tight"
+    >
+      {{ t('title') }}
+    </h1>
 
     <!-- not joined -->
     <template v-if="!store.twinToken">
-      <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
-      <button
-        class="rounded-xl bg-pink-500 px-6 py-8 text-2xl font-bold text-white shadow-lg transition hover:bg-pink-600 active:scale-95 disabled:opacity-50"
-        :disabled="busy || !attendanceId"
-        type="button"
-        @click="join"
-      >
-        {{ busy ? t('scanning') : t('mine') }}
-      </button>
-      <p class="text-gray-500 dark:text-gray-400">
-        {{ t('invitationAlternative') }}
-      </p>
+      <TrTwinState :title="t('claimTitle')">
+        <template #icon>
+          <svg
+            aria-hidden="true"
+            class="size-14"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.5"
+            viewBox="0 0 24 24"
+          >
+            <rect height="18" rx="5" width="10" x="7" y="3" />
+            <path d="M12 8v3" />
+            <path d="M3.5 9a6 6 0 0 0 0 6" />
+            <path d="M20.5 9a6 6 0 0 1 0 6" />
+          </svg>
+        </template>
+        {{ t('claimText') }}
+      </TrTwinState>
+      <TrTwinAlert v-if="error">{{ error }}</TrTwinAlert>
+      <section class="flex flex-col gap-4">
+        <TrTwinButton :disabled="busy || !attendanceId" @click="join">
+          {{ busy ? t('scanning') : t('mine') }}
+        </TrTwinButton>
+        <p
+          class="m-0 text-center text-[15px] text-gray-600 dark:text-neutral-400"
+        >
+          {{ t('invitationAlternative') }}
+        </p>
+      </section>
     </template>
 
-    <p v-else-if="busy" class="text-xl">{{ t('scanning') }}</p>
+    <p v-else-if="busy" class="m-0 text-center text-xl">{{ t('scanning') }}</p>
 
-    <VioCardStateAlert v-else-if="error">{{ error }}</VioCardStateAlert>
+    <template v-else-if="error">
+      <TrTwinAlert>{{ error }}</TrTwinAlert>
+      <TrTwinButton :to="backPath" variant="secondary">
+        {{ t('back') }}
+      </TrTwinButton>
+    </template>
 
     <template v-else-if="scan">
       <!-- match -->
-      <div
-        v-if="scan.result === 'match' && scan.match"
-        class="flex flex-col items-center gap-4 rounded-lg bg-purple-800 p-6 text-white"
-      >
-        <p class="text-xl">{{ t('match') }}</p>
-        <p class="text-9xl">{{ scan.match.symbol }}</p>
-        <p class="text-4xl font-bold">{{ scan.match.name }}</p>
-        <p class="text-2xl">{{ t('points', { count: scan.match.points }) }}</p>
-        <VioLink
-          v-if="scan.match.attendanceId"
-          class="block w-full rounded-md bg-pink-500 px-4 py-3 text-2xl font-bold text-white"
-          :is-colored="false"
-          :to="vibetypeLink(scan.match.attendanceId)"
+      <template v-if="scan.result === 'match' && scan.match">
+        <section
+          class="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-3xl bg-[#d4f73a] px-6 py-8 text-center text-[#161616]"
         >
-          {{ t('connect') }}
-        </VioLink>
-        <VioButtonColored
-          :aria-label="t('findNext')"
-          class="w-full px-4 py-3 text-2xl font-bold"
-          :disabled="busy"
-          @click="findNext"
-        >
-          {{ t('findNext') }}
-        </VioButtonColored>
-      </div>
+          <h1 class="m-0 text-lg font-extrabold tracking-[0.08em] uppercase">
+            {{ t('match') }}
+          </h1>
+          <span
+            class="flex size-37 items-center justify-center rounded-full bg-[#161616] text-[80px] leading-none"
+          >
+            {{ scan.match.symbol }}
+          </span>
+          <p
+            class="m-0 text-[44px] leading-[1.05] font-extrabold tracking-tight"
+          >
+            {{ scan.match.name }}
+          </p>
+          <p
+            class="m-0 rounded-full bg-[#161616] px-3.5 py-1.5 text-[17px] font-bold text-[#d4f73a]"
+          >
+            {{ t('points', { count: scan.match.points }) }}
+          </p>
+        </section>
+        <section class="flex flex-col gap-3">
+          <TrTwinButton arrow :disabled="busy" @click="findNext">
+            {{ t('findNext') }}
+          </TrTwinButton>
+          <TrTwinButton
+            v-if="scan.match.attendanceId"
+            :to="vibetypeLink(scan.match.attendanceId)"
+            variant="secondary"
+          >
+            <template #icon>
+              <svg
+                aria-hidden="true"
+                class="size-4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="9" cy="8" r="4" />
+                <path d="M2 21a7 7 0 0 1 14 0" />
+                <path d="M19 8v6" />
+                <path d="M16 11h6" />
+              </svg>
+            </template>
+            {{ t('connect', { name: scan.match.name }) }}
+          </TrTwinButton>
+        </section>
+      </template>
 
       <!-- miss -->
-      <div v-else-if="scan.result === 'miss'" class="flex flex-col gap-3">
-        <p class="text-4xl font-bold">{{ t('miss') }}</p>
-        <ul class="flex list-none flex-col gap-3 p-0">
-          <li v-for="(twin, i) in scan.view.twins" :key="twin.id">
-            <VioCard class="text-left">
-              <p class="text-xl font-bold">
-                {{
-                  twin.initial
-                    ? t('twinInitial', { n: i + 1, initial: twin.initial })
-                    : t('twinSoon', { n: i + 1 })
-                }}
-              </p>
-              <p
-                v-for="clue in twin.clues"
-                :key="clue.name"
-                class="text-sm text-gray-500 dark:text-gray-400"
-              >
-                {{
-                  clue.relation === 'earlier'
-                    ? t('earlier', { name: clue.name })
-                    : t('later', { name: clue.name })
-                }}
-              </p>
-            </VioCard>
+      <template v-else-if="scan.result === 'miss'">
+        <section class="flex flex-col items-center gap-4 pt-6 text-center">
+          <div
+            class="flex size-26 items-center justify-center rounded-full bg-gray-200 dark:bg-[#262626]"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-12"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path d="M6 6l12 12" />
+              <path d="M18 6 6 18" />
+            </svg>
+          </div>
+          <h1
+            class="m-0 text-[32px] leading-[1.1] font-extrabold tracking-tight"
+          >
+            {{ t('miss') }}
+          </h1>
+          <p class="m-0 text-base text-gray-600 dark:text-neutral-400">
+            {{ t('missHint') }}
+          </p>
+        </section>
+        <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
+          <li
+            v-for="(twin, i) in scan.view.twins"
+            :key="twin.id"
+            class="flex flex-col gap-2 rounded-[14px] border border-gray-200 bg-gray-100 p-4 dark:border-[#2e2e2e] dark:bg-[#1f1f1f]"
+          >
+            <span
+              class="text-[13px] font-bold tracking-[0.08em] text-gray-600 uppercase dark:text-neutral-400"
+            >
+              {{
+                twin.initial
+                  ? t('twinInitial', { n: i + 1, initial: twin.initial })
+                  : t('twinSoon', { n: i + 1 })
+              }}
+            </span>
+            <TrTwinClues :clues="twin.clues" />
           </li>
         </ul>
-      </div>
+        <div class="flex-1" />
+        <TrTwinButton :to="backPath" variant="secondary">
+          <template #icon>
+            <svg
+              aria-hidden="true"
+              class="size-4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.25"
+              viewBox="0 0 24 24"
+            >
+              <path d="M19 12H5" />
+              <path d="m11 18-6-6 6-6" />
+            </svg>
+          </template>
+          {{ t('back') }}
+        </TrTwinButton>
+      </template>
 
-      <!-- self -->
-      <VioCardStateInfo v-else-if="scan.result === 'stopped'">
-        {{ t('noRound') }}
-      </VioCardStateInfo>
-
-      <p v-else class="text-3xl font-bold">{{ t('self') }}</p>
+      <!-- stopped, self -->
+      <template v-else>
+        <TrTwinState
+          dashed
+          :title="scan.result === 'stopped' ? t('noRoundTitle') : t('self')"
+        >
+          <template #icon>
+            <svg
+              v-if="scan.result === 'stopped'"
+              aria-hidden="true"
+              class="size-13"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <svg
+              v-else
+              aria-hidden="true"
+              class="size-13"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+          </template>
+          {{ scan.result === 'stopped' ? t('noRound') : t('selfText') }}
+        </TrTwinState>
+        <TrTwinButton :to="backPath" variant="secondary">
+          {{ t('back') }}
+        </TrTwinButton>
+      </template>
     </template>
-
-    <VioLink class="self-center" :to="backPath">
-      {{ t('back') }}
-    </VioLink>
   </div>
 </template>
 
@@ -110,6 +236,16 @@ const attendanceId = computed(() =>
 const busy = ref(false)
 const error = ref('')
 const scan = ref<TwinScanResult>()
+
+// the match and miss results bring their own heading
+const isResult = computed(
+  () =>
+    !!store.twinToken &&
+    !busy.value &&
+    !error.value &&
+    (scan.value?.result === 'miss' ||
+      (scan.value?.result === 'match' && !!scan.value.match)),
+)
 
 const pathFor = (view?: TwinView) =>
   localePath({
@@ -201,20 +337,23 @@ useHeadDefault({ title })
 de:
   points: '+{count} Punkte'
   title: Trap Twin
-  mine: Das ist mein Armband
-  invitationAlternative: Alternativ öffne den Link aus deiner Einladung.
+  claimTitle: Du hast ein Armband angetippt
+  claimText: Wenn es dein eigenes ist, beanspruche es, um mitzuspielen.
+  mine: Mein Armband beanspruchen
+  invitationAlternative: Nicht deins? Öffne stattdessen den Link aus deiner Einladung.
   scanning: Armband wird geprüft …
   match: Ihr seid Twins!
-  connect: Auf vibetype verbinden
+  connect: '{name} auf vibetype als Freund hinzufügen'
   findNext: Nächsten Twin finden
   miss: Nicht dein Twin
+  missHint: Such weiter. Das weißt du bisher.
+  noRoundTitle: Noch keine Runde
   noRound: Gerade läuft keine Runde.
-  self: Das ist dein eigenes Armband.
-  twinInitial: 'Twin {n}: {initial}…'
-  twinSoon: 'Twin {n}: Initial bald sichtbar'
-  earlier: 'Dein Twin kam früher als {name}.'
-  later: 'Dein Twin kam später als {name}.'
-  back: Zurück zu Trap Twin
+  self: Das ist dein Armband
+  selfText: Tippe die Armbänder anderer Gäste an, nicht dein eigenes.
+  twinInitial: 'Twin {n} · Name beginnt mit {initial}'
+  twinSoon: 'Twin {n} · Initial bald sichtbar'
+  back: Zurück zu meinem Spiel
   claimed: Dieses Armband gehört schon jemand anderem. Frag bitte die Gastgeber.
   failed: Das hat nicht geklappt. Versuche es nochmal.
   unavailable: Trap Twin erreicht vibetype gerade nicht. Sag bitte den Gastgebern Bescheid.
@@ -222,20 +361,23 @@ de:
 en:
   points: '+{count} points'
   title: Trap Twin
-  mine: This is my wristband
-  invitationAlternative: Or open the link from your invitation.
+  claimTitle: You just tapped a wristband
+  claimText: If it's the one you're wearing, claim it to join the game.
+  mine: Claim my wristband
+  invitationAlternative: Not yours? Open your invitation link instead.
   scanning: Checking wristband …
-  match: You are twins!
-  connect: Connect on vibetype
+  match: You're twins!
+  connect: Add {name} as a friend on vibetype
   findNext: Find next twin
   miss: Not your twin
+  missHint: Keep looking. Here's what you know so far.
+  noRoundTitle: No round yet
   noRound: No round is running right now.
-  self: That's your own wristband.
-  twinInitial: 'Twin {n}: {initial}…'
-  twinSoon: 'Twin {n}: initial revealed soon'
-  earlier: 'Your twin arrived earlier than {name}.'
-  later: 'Your twin arrived later than {name}.'
-  back: Back to Trap Twin
+  self: That's your own wristband
+  selfText: Tap other guests' wristbands, not your own.
+  twinInitial: 'Twin {n} · starts with {initial}'
+  twinSoon: 'Twin {n} · initial soon'
+  back: Back to my game
   claimed: This wristband already belongs to someone else. Please ask the hosts.
   failed: That did not work. Please try again.
   unavailable: Trap Twin can't reach vibetype right now. Please tell the hosts.
