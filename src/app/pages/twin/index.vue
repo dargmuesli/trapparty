@@ -25,22 +25,7 @@
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
           </svg>
-          <svg
-            v-else
-            aria-hidden="true"
-            class="size-13"
-            fill="none"
-            stroke="currentColor"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="1.5"
-            viewBox="0 0 24 24"
-          >
-            <rect height="18" rx="5" width="10" x="7" y="3" />
-            <path d="M12 8v3" />
-            <path d="M3.5 9a6 6 0 0 0 0 6" />
-            <path d="M20.5 9a6 6 0 0 1 0 6" />
-          </svg>
+          <TrTwinIconWristband v-else class="size-15" />
         </template>
         {{ store.twinToken ? t('noRound') : t('howToJoin') }}
       </TrTwinState>
