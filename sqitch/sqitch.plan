@@ -30,3 +30,4 @@ role_server [schema_public] 1970-01-01T00:00:00Z Jonas Thelemann <e-mail+dargmue
 type_enum_game_type_twin [type_enum_game_type] 1970-01-01T00:00:00Z Jonas Thelemann <e-mail+dargmuesli/trapparty@jonas-thelemann.de> # Add the Trap Twin game type.
 table_event_vibetype_event_id [table_event role_server] 1970-01-01T00:00:00Z Jonas Thelemann <e-mail+dargmuesli/trapparty@jonas-thelemann.de> # Link an event to its vibetype event.
 table_twin [table_game table_event role_server type_enum_game_type_twin] 1970-01-01T00:00:00Z Jonas Thelemann <e-mail+dargmuesli/trapparty@jonas-thelemann.de> # Add the Trap Twin state, sessions and wristband claims.
+table_twin_normalize [table_twin] 1970-01-01T00:00:00Z Jonas Thelemann <e-mail+dargmuesli/trapparty@jonas-thelemann.de> # Normalize the Trap Twin rounds into player, pair, clue and scan tables.
