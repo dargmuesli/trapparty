@@ -1,100 +1,99 @@
 <template>
   <div
-    class="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 bg-gray-950 p-4 text-center text-white"
+    class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 text-center"
   >
-    <h1 class="text-3xl font-bold">{{ t('title') }}</h1>
+    <h1>{{ t('title') }}</h1>
 
     <!-- not joined -->
     <template v-if="!store.twinToken">
-      <p v-if="error" class="rounded-xl bg-red-900 p-4">{{ error }}</p>
-      <button
-        class="rounded-3xl bg-green-500 px-6 py-8 text-2xl font-bold text-black disabled:opacity-50"
+      <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
+      <VioButtonColored
+        :aria-label="t('mine')"
+        class="px-6 py-8 text-2xl font-bold"
         :disabled="busy || !attendanceId"
         @click="join"
       >
         {{ t('mine') }}
-      </button>
-      <p class="rounded-xl bg-gray-800 p-4">{{ t('invitationAlternative') }}</p>
+      </VioButtonColored>
+      <VioCardStateInfo>{{ t('invitationAlternative') }}</VioCardStateInfo>
     </template>
 
     <p v-else-if="busy" class="text-xl">{{ t('scanning') }}</p>
 
-    <p v-else-if="error" class="rounded-xl bg-red-900 p-4">{{ error }}</p>
+    <VioCardStateAlert v-else-if="error">{{ error }}</VioCardStateAlert>
 
     <template v-else-if="scan">
       <!-- match -->
       <div
         v-if="scan.result === 'match' && scan.match"
-        class="flex flex-col items-center gap-4 rounded-3xl bg-purple-900 p-6"
+        class="flex flex-col items-center gap-4 rounded-lg bg-purple-800 p-6 text-white"
       >
         <p class="text-xl">{{ t('match') }}</p>
         <p class="text-9xl">{{ scan.match.symbol }}</p>
         <p class="text-4xl font-bold">{{ scan.match.name }}</p>
         <p class="text-2xl">{{ t('points', { count: scan.match.points }) }}</p>
-        <a
+        <VioLink
           v-if="scan.match.attendanceId"
-          class="block w-full rounded-2xl bg-pink-500 px-6 py-5 text-2xl font-bold"
-          :href="vibetypeLink(scan.match.attendanceId)"
+          class="block w-full rounded-md bg-pink-500 px-4 py-3 text-2xl font-bold text-white"
+          :is-colored="false"
+          :to="vibetypeLink(scan.match.attendanceId)"
         >
           {{ t('connect') }}
-        </a>
-        <button
-          class="w-full rounded-2xl bg-green-500 px-6 py-5 text-2xl font-bold text-black disabled:opacity-50"
+        </VioLink>
+        <VioButtonColored
+          :aria-label="t('findNext')"
+          class="w-full px-4 py-3 text-2xl font-bold"
           :disabled="busy"
           @click="findNext"
         >
           {{ t('findNext') }}
-        </button>
+        </VioButtonColored>
       </div>
 
       <!-- miss -->
       <div v-else-if="scan.result === 'miss'" class="flex flex-col gap-3">
         <p class="text-4xl font-bold">{{ t('miss') }}</p>
-        <ul class="flex flex-col gap-3">
-          <li
-            v-for="(twin, i) in scan.view.twins"
-            :key="twin.id"
-            class="rounded-2xl bg-gray-800 p-4 text-left"
-          >
-            <p class="text-xl font-bold">
-              {{
-                twin.initial
-                  ? t('twinInitial', { n: i + 1, initial: twin.initial })
-                  : t('twinSoon', { n: i + 1 })
-              }}
-            </p>
-            <p
-              v-for="clue in twin.clues"
-              :key="clue.name"
-              class="text-sm opacity-80"
-            >
-              {{
-                clue.relation === 'earlier'
-                  ? t('earlier', { name: clue.name })
-                  : t('later', { name: clue.name })
-              }}
-            </p>
+        <ul class="flex list-none flex-col gap-3 p-0">
+          <li v-for="(twin, i) in scan.view.twins" :key="twin.id">
+            <VioCard class="text-left">
+              <p class="text-xl font-bold">
+                {{
+                  twin.initial
+                    ? t('twinInitial', { n: i + 1, initial: twin.initial })
+                    : t('twinSoon', { n: i + 1 })
+                }}
+              </p>
+              <p
+                v-for="clue in twin.clues"
+                :key="clue.name"
+                class="text-sm text-gray-500 dark:text-gray-400"
+              >
+                {{
+                  clue.relation === 'earlier'
+                    ? t('earlier', { name: clue.name })
+                    : t('later', { name: clue.name })
+                }}
+              </p>
+            </VioCard>
           </li>
         </ul>
       </div>
 
       <!-- self -->
-      <p
-        v-else-if="scan.result === 'stopped'"
-        class="rounded-xl bg-gray-800 p-4 text-xl"
-      >
+      <VioCardStateInfo v-else-if="scan.result === 'stopped'">
         {{ t('noRound') }}
-      </p>
+      </VioCardStateInfo>
 
       <p v-else class="text-3xl font-bold">{{ t('self') }}</p>
     </template>
 
-    <NuxtLink
-      class="rounded-2xl bg-gray-800 px-6 py-4 text-xl font-semibold"
+    <VioButtonColored
+      :aria-label="t('back')"
+      :is-primary="false"
       :to="backPath"
     >
       {{ t('back') }}
-    </NuxtLink>
+    </VioButtonColored>
   </div>
 </template>
 

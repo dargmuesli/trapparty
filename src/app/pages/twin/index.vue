@@ -1,14 +1,14 @@
 <template>
   <div
-    class="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 bg-gray-950 p-4 text-center text-white"
+    class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 text-center"
   >
-    <h1 class="text-4xl font-bold">{{ t('title') }}</h1>
+    <h1>{{ t('title') }}</h1>
     <p v-if="loading" class="text-xl">{{ t('loading') }}</p>
     <template v-else>
-      <p v-if="error" class="rounded-xl bg-red-900 p-4">{{ error }}</p>
-      <p class="rounded-xl bg-gray-800 p-4 text-lg">
+      <VioCardStateAlert v-if="error">{{ error }}</VioCardStateAlert>
+      <VioCardStateInfo>
         {{ store.twinToken ? t('noRound') : t('howToJoin') }}
-      </p>
+      </VioCardStateInfo>
     </template>
   </div>
 </template>
