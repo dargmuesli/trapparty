@@ -1,3 +1,9 @@
+## [8.2.0](https://github.com/dargmuesli/trapparty/compare/8.1.1...8.2.0) (2026-12-19)
+
+### Features
+
+* **game:** offer adding the twin as friend ([#554](https://github.com/dargmuesli/trapparty/issues/554)) ([8e525d3](https://github.com/dargmuesli/trapparty/commit/8e525d330e63079a9bdaab5e0586cc410e4e0425))
+
 ## [8.1.1](https://github.com/dargmuesli/trapparty/compare/8.1.0...8.1.1) (2026-12-19)
 
 ### Bug Fixes
