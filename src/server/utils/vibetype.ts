@@ -45,7 +45,17 @@ const request = async <T>(
     },
     method: 'POST',
   })
-    .then((r) => r.json())
+    .then(async (r) => {
+      const text = await r.text()
+      try {
+        return JSON.parse(text)
+      } catch {
+        // a proxy or firewall in between answers with HTML, whose status and start tell which one
+        return {
+          errors: [{ message: `HTTP ${r.status}: ${text.slice(0, 300)}` }],
+        }
+      }
+    })
     .catch((error) => ({ errors: [{ message: String(error) }] }))) as {
     data?: T
     errors?: { message: string }[]
