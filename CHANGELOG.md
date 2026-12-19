@@ -1,3 +1,9 @@
+## [8.2.1](https://github.com/dargmuesli/trapparty/compare/8.2.0...8.2.1) (2026-12-19)
+
+### Bug Fixes
+
+* **twin:** make the wristband claim stand out and name its errors ([#556](https://github.com/dargmuesli/trapparty/issues/556)) ([86b20c6](https://github.com/dargmuesli/trapparty/commit/86b20c60e732d116d93f899beb65333bcf7bbc43))
+
 ## [8.2.0](https://github.com/dargmuesli/trapparty/compare/8.1.1...8.2.0) (2026-12-19)
 
 ### Features
