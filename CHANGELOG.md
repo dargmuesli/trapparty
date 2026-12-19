@@ -1,3 +1,9 @@
+## [8.1.0](https://github.com/dargmuesli/trapparty/compare/8.0.0...8.1.0) (2026-12-19)
+
+### Features
+
+* **game:** add trap twin ([#550](https://github.com/dargmuesli/trapparty/issues/550)) ([3acea04](https://github.com/dargmuesli/trapparty/commit/3acea042f4d516ea3b1a14319af969afd49c06d0))
+
 ## [8.0.0](https://github.com/dargmuesli/trapparty/compare/7.2.3...8.0.0) (2026-12-17)
 
 ### ⚠ BREAKING CHANGES
