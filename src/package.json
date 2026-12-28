@@ -35,7 +35,7 @@
     "pinia": "4.1.1",
     "pinia-plugin-persistedstate": "4.7.1",
     "postcss-html": "2.0.1",
-    "postgres": "3.4.11",
+    "postgres": "4.3.0",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
     "rainbowvis.js": "1.1.1",
