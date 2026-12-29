@@ -1,3 +1,9 @@
+## [8.4.3](https://github.com/dargmuesli/trapparty/compare/8.4.2...8.4.3) (2026-12-29)
+
+### Bug Fixes
+
+* **privacy-policy:** name the services in use ([#562](https://github.com/dargmuesli/trapparty/issues/562)) ([8d91272](https://github.com/dargmuesli/trapparty/commit/8d9127216668f11e3e2382722c192951988b8a64))
+
 ## [8.4.2](https://github.com/dargmuesli/trapparty/compare/8.4.1...8.4.2) (2026-12-29)
 
 ### Bug Fixes
