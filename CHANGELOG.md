@@ -1,3 +1,9 @@
+## [8.4.1](https://github.com/dargmuesli/trapparty/compare/8.4.0...8.4.1) (2026-12-29)
+
+### Bug Fixes
+
+* **deps:** bump node-forge from 1.4.6 to 1.5.0 ([#560](https://github.com/dargmuesli/trapparty/issues/560)) ([4e3c8ec](https://github.com/dargmuesli/trapparty/commit/4e3c8ecaa27f01cb7ad88af5a00bbb4d41ee5589))
+
 ## [8.4.0](https://github.com/dargmuesli/trapparty/compare/8.3.0...8.4.0) (2026-12-19)
 
 ### Features
