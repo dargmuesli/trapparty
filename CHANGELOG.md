@@ -1,3 +1,9 @@
+## [8.4.2](https://github.com/dargmuesli/trapparty/compare/8.4.1...8.4.2) (2026-12-29)
+
+### Bug Fixes
+
+* **csp:** use the shared presets of vio ([#561](https://github.com/dargmuesli/trapparty/issues/561)) ([0f1e8c8](https://github.com/dargmuesli/trapparty/commit/0f1e8c84587b7a8d0b2824c138a38e8cca3b17a5))
+
 ## [8.4.1](https://github.com/dargmuesli/trapparty/compare/8.4.0...8.4.1) (2026-12-29)
 
 ### Bug Fixes
