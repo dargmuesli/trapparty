@@ -15,6 +15,9 @@ minimumReleaseAgeExclude:
   - nuxt-schema-org@7.0.1
   - '@graphql-codegen/typescript-urql-graphcache@5.0.0'
   - '@graphql-codegen/urql-introspection@5.0.0'
+overrides:
+  # only node-pre-gyp's install, package and testpackage commands load tar, and @vercel/nft never runs them; drop this once a dependency installs its binary through node-pre-gyp
+  '@mapbox/node-pre-gyp>tar': '-'
 packages:
   - src
   - tests
