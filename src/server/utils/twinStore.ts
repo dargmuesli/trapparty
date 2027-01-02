@@ -86,24 +86,147 @@ export const twinEventName = async (eventId: number) => {
   return row?.name ?? '?'
 }
 
+const date = (ms?: number) => (ms === undefined ? null : new Date(ms))
+const ms = (value: Date | null) => value?.getTime() ?? undefined
+
 export const twinStateLoad = async (gameId: number) => {
   const cached = states.get(gameId)
   if (cached) return cached
 
-  const [row] = await useDatabase()<
-    { state: TwinState }[]
-  >`SELECT state FROM trapparty.game_twin WHERE game_id = ${gameId}`
-  const state = row?.state ?? twinStateCreate()
+  const sql = useDatabase()
+  const [players, pairs, clues, scans] = await Promise.all([
+    sql<
+      {
+        guest_id: string
+        attendance_id: string | null
+        name: string
+        arrived_at: Date | null
+        checked_out: boolean
+        searching: boolean
+        seen_at: Date
+      }[]
+    >`SELECT guest_id, attendance_id, name, arrived_at, checked_out, searching, seen_at FROM trapparty.game_twin_player WHERE game_id = ${gameId}`,
+    sql<
+      {
+        id: string
+        guest_a: string
+        guest_b: string
+        symbol: string
+        points: number
+        created_at: Date
+        matched_at: Date | null
+        closed_at: Date | null
+      }[]
+    >`SELECT id, guest_a, guest_b, symbol, points, created_at, matched_at, closed_at FROM trapparty.game_twin_pair WHERE game_id = ${gameId} ORDER BY created_at, id`,
+    sql<
+      {
+        pair_id: string
+        by_guest_id: string
+        name: string
+        relation: 'earlier' | 'later'
+      }[]
+    >`SELECT c.pair_id, c.by_guest_id, c.name, c.relation FROM trapparty.game_twin_clue c JOIN trapparty.game_twin_pair p ON p.id = c.pair_id WHERE p.game_id = ${gameId} ORDER BY c.pair_id, c."position"`,
+    sql<
+      { guest_a: string; guest_b: string }[]
+    >`SELECT s.guest_a, s.guest_b FROM trapparty.twin_scan s JOIN trapparty.game g ON g.event_id = s.event_id WHERE g.id = ${gameId}`,
+  ])
+
+  const state = twinStateCreate()
+  for (const p of players)
+    state.players[p.guest_id] = {
+      guestId: p.guest_id,
+      attendanceId: p.attendance_id ?? undefined,
+      name: p.name,
+      arrivedAt: ms(p.arrived_at),
+      checkedOut: p.checked_out,
+      searching: p.searching,
+      seenAt: p.seen_at.getTime(),
+    }
+  const pairById = new Map<string, TwinState['pairs'][number]>()
+  for (const p of pairs) {
+    const pair = {
+      id: p.id,
+      a: p.guest_a,
+      b: p.guest_b,
+      symbol: p.symbol,
+      createdAt: p.created_at.getTime(),
+      points: p.points,
+      matchedAt: ms(p.matched_at),
+      closedAt: ms(p.closed_at),
+      clues: [],
+    }
+    pairById.set(p.id, pair)
+    state.pairs.push(pair)
+  }
+  for (const c of clues)
+    pairById
+      .get(c.pair_id)!
+      .clues.push({ by: c.by_guest_id, name: c.name, relation: c.relation })
+  state.scans = scans.map((s) => `${s.guest_a}|${s.guest_b}`)
+
   states.set(gameId, state)
   return state
 }
 
+/** Writes the round in one transaction: players and pairs are upserted, and clues and scans only ever grow. */
 export const twinStateSave = async (gameId: number, state: TwinState) => {
   states.set(gameId, state)
+
+  const players = Object.values(state.players).map((p) => ({
+    game_id: gameId,
+    guest_id: p.guestId,
+    attendance_id: p.attendanceId ?? null,
+    name: p.name,
+    arrived_at: date(p.arrivedAt),
+    checked_out: p.checkedOut ?? false,
+    searching: p.searching,
+    seen_at: new Date(p.seenAt),
+  }))
+  const pairs = state.pairs.map((p) => ({
+    id: p.id,
+    game_id: gameId,
+    guest_a: p.a,
+    guest_b: p.b,
+    symbol: p.symbol,
+    points: p.points,
+    created_at: new Date(p.createdAt),
+    matched_at: date(p.matchedAt),
+    closed_at: date(p.closedAt),
+  }))
+  const clues = state.pairs.flatMap((p) =>
+    p.clues.map((c, position) => ({
+      pair_id: p.id,
+      position,
+      by_guest_id: c.by,
+      name: c.name,
+      relation: c.relation,
+    })),
+  )
+  const scans = state.scans.map((s) => s.split('|') as [string, string])
+
   const sql = useDatabase()
-  await sql`
-    INSERT INTO trapparty.game_twin (game_id, state) VALUES (${gameId}, ${sql.json(state as never)})
-    ON CONFLICT (game_id) DO UPDATE SET state = EXCLUDED.state, updated_at = CURRENT_TIMESTAMP`
+  await sql.begin(async (tx) => {
+    if (players.length)
+      await tx`
+        INSERT INTO trapparty.game_twin_player ${tx(players)}
+        ON CONFLICT (game_id, guest_id) DO UPDATE SET
+          attendance_id = EXCLUDED.attendance_id, name = EXCLUDED.name, arrived_at = EXCLUDED.arrived_at,
+          checked_out = EXCLUDED.checked_out, searching = EXCLUDED.searching, seen_at = EXCLUDED.seen_at`
+    if (pairs.length)
+      await tx`
+        INSERT INTO trapparty.game_twin_pair ${tx(pairs)}
+        ON CONFLICT (id) DO UPDATE SET
+          points = EXCLUDED.points, matched_at = EXCLUDED.matched_at, closed_at = EXCLUDED.closed_at`
+    if (clues.length)
+      await tx`INSERT INTO trapparty.game_twin_clue ${tx(clues)} ON CONFLICT DO NOTHING`
+    if (scans.length)
+      await tx`
+        INSERT INTO trapparty.twin_scan (event_id, guest_a, guest_b)
+        SELECT g.event_id, s.a, s.b
+        FROM trapparty.game g, unnest(${scans.map((s) => s[0])}::UUID[], ${scans.map((s) => s[1])}::UUID[]) AS s(a, b)
+        WHERE g.id = ${gameId}
+        ON CONFLICT DO NOTHING`
+  })
 }
 
 /** Applies a change to a round, hands out twins and persists the result. */

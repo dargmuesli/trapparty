@@ -94,7 +94,8 @@ export default defineEventHandler(async (event) => {
         const ids = (await twinRounds(eventId)).map((r) => r.id)
         const sql = useDatabase()
         await sql.begin((tx) => [
-          tx`DELETE FROM trapparty.game_twin WHERE game_id = ANY(${ids})`,
+          tx`DELETE FROM trapparty.game_twin_player WHERE game_id = ANY(${ids})`,
+          tx`DELETE FROM trapparty.twin_scan WHERE event_id = ${eventId}`,
           tx`DELETE FROM trapparty.twin_claim WHERE event_id = ${eventId}`,
           tx`DELETE FROM trapparty.twin_session WHERE event_id = ${eventId}`,
         ])
